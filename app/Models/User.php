@@ -12,6 +12,16 @@ class User extends Authenticatable
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
 
+    public function isAdmin(): bool
+    {
+        return $this->type === '1';
+    }
+
+    public function isSubscriber(): bool
+    {
+        return $this->type === '2';
+    }
+
     /**
      * The attributes that are mass assignable.
      *
@@ -19,9 +29,23 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
+        'contact',
+        'address',
+        'type',
+        'category',
+        'view',
+        'kode',
+        'remark',
     ];
+
+    /**
+     * Use date_created instead of created_at
+     */
+    const CREATED_AT = 'date_created';
+    const UPDATED_AT = null;
 
     /**
      * The attributes that should be hidden for serialization.
@@ -41,6 +65,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'date_created' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
