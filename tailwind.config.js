@@ -9,6 +9,8 @@ export default {
         './resources/views/**/*.blade.php',
     ],
 
+    darkMode: 'class', // Disable automatic dark mode based on system preference
+
     theme: {
         extend: {
             fontFamily: {
