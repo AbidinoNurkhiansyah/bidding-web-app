@@ -1,0 +1,199 @@
+<x-app-layout>
+    @push('styles')
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.2.1/css/dataTables.tailwindcss.css">
+    <style>
+        /* Custom styling to overrides some DataTables defaults for a premium look */
+        .dataTables_wrapper .dataTables_length select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+            min-width: 4rem;
+            border-radius: 0.5rem;
+            border-color: #e5e7eb;
+        }
+
+        .dataTables_wrapper .dataTables_filter input {
+            border-radius: 0.5rem;
+            border-color: #e5e7eb;
+            padding-left: 1rem;
+        }
+
+        table.dataTable thead th {
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid #e5e7eb !important;
+        }
+
+        table.dataTable tbody td {
+            padding-top: 0.6rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid #f3f4f6;
+            vertical-align: middle;
+        }
+
+        /* Hide the ugly default sort icons and use something custom if needed, or stick to default but clean it up */
+        table.dataTable thead .sorting:before,
+        table.dataTable thead .sorting_asc:before,
+        table.dataTable thead .sorting_desc:before,
+        table.dataTable thead .sorting:after,
+        table.dataTable thead .sorting_asc:after,
+        table.dataTable thead .sorting_desc:after {
+            bottom: 0.5rem;
+            opacity: 0.4;
+        }
+    </style>
+    @endpush
+
+
+
+    <div class="py-4 bg-gray-50 min-h-screen">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl p-5 border border-gray-100">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800">{{ __('Daftar Produk Bidding') }}</h3>
+                        <p class="text-xs text-gray-500 mt-1">{{ __('Cari dan menangkan penawaran terbaik hari ini.') }}</p>
+                    </div>
+                </div>
+
+                <div id="loadingSpinner" class="flex flex-col justify-center items-center py-20">
+                    <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900 mb-2"></div>
+                    <p class="text-xs text-gray-500 font-medium animate-pulse">Memuat...</p>
+                </div>
+
+                <div id="tableWrapper" class="overflow-x-auto relative hidden opacity-0 transition-opacity duration-300">
+                    <table id="productsTable" class="w-full text-xs text-left text-gray-600">
+                        <thead class="text-[10px] text-gray-600 uppercase bg-gray-100 tracking-wider">
+                            <tr>
+                                <th scope="col" class="px-3 py-3 rounded-tl-lg text-center w-8 font-semibold">No</th>
+                                <th scope="col" class="px-3 py-3 font-semibold">Nama Produk</th>
+                                <th scope="col" class="px-3 py-3 font-semibold">Kategori</th>
+                                <th scope="col" class="px-3 py-3 text-right font-semibold">Harga Awal</th>
+                                <th scope="col" class="px-3 py-3 text-right font-semibold">Bid Saat Ini</th>
+                                <th scope="col" class="px-3 py-3 text-center font-semibold">Status Waktu</th>
+                                <th scope="col" class="px-3 py-3 text-center rounded-tr-lg font-semibold">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach($products as $product)
+                            @php
+                            $bidEnd = \Carbon\Carbon::parse($product->bid_end_datetime);
+                            $isExpired = $bidEnd->isPast();
+                            $isEndingSoon = !$isExpired && $bidEnd->diffInHours(now()) < 24;
+                                @endphp
+                                <tr class="bg-white hover:bg-gray-50 transition-colors duration-200">
+                                <td class="px-3 py-3 text-center text-gray-500">
+                                    {{ $loop->iteration }}
+                                </td>
+                                <td class="px-3 py-3">
+                                    <div class="font-medium text-gray-800 line-clamp-1 max-w-xs" title="{{ $product->name }}">{{ $product->name }}</div>
+                                </td>
+                                <td class="px-3 py-3">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
+                                        {{ $product->category->name ?? 'Umum' }}
+                                    </span>
+                                </td>
+                                <td class="px-3 py-3 text-right font-mono text-gray-500">
+                                    {{ number_format($product->start_bid, 0, ',', '.') }}
+                                </td>
+                                <td class="px-3 py-3 text-right">
+                                    <span class="font-bold font-mono text-slate-700">
+                                        {{ number_format($product->bids->max('bid_amount') ?? $product->start_bid, 0, ',', '.') }}
+                                    </span>
+                                </td>
+                                <td class="px-3 py-3 text-center">
+                                    @if($isExpired)
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500">
+                                        Berakhir
+                                    </span>
+                                    @else
+                                    <div class="flex flex-col items-center">
+                                        <span class="text-[10px] font-semibold {{ $isEndingSoon ? 'text-amber-600' : 'text-emerald-600' }}">
+                                            {{ $bidEnd->diffForHumans() }}
+                                        </span>
+                                    </div>
+                                    @endif
+                                </td>
+                                <td class="px-3 py-3 text-center">
+                                    @if(!$isExpired)
+                                    <a href="{{ route('products.show', $product) }}"
+                                        class="inline-flex items-center justify-center px-2 py-1 text-xs font-medium text-white transition-all duration-200 bg-gray-800 rounded hover:bg-gray-900 focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-gray-500 shadow-sm hover:shadow-md">
+                                        <span>Bid</span>
+                                        <svg class="w-3 h-3 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                                        </svg>
+                                    </a>
+                                    @else
+                                    <span class="text-gray-400 cursor-not-allowed text-[10px] font-medium">Closed</span>
+                                    @endif
+                                </td>
+                                </tr>
+                                @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @push('scripts')
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/2.2.1/js/dataTables.js"></script>
+    <script src="https://cdn.datatables.net/2.2.1/js/dataTables.tailwindcss.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#productsTable').DataTable({
+                responsive: true,
+                stateSave: true, // Keep pagination state
+                pageLength: 7,
+                lengthMenu: [
+                    [7, 10, 25, 50],
+                    [7, 10, 25, 50]
+                ],
+                language: {
+                    search: "",
+                    searchPlaceholder: "Cari produk...",
+                    lengthMenu: "Tampilkan _MENU_",
+                    zeroRecords: "<div class='p-4 text-center text-gray-500'>Tidak ada produk ditemukan</div>",
+                    info: "Halaman _PAGE_ dari _PAGES_ (_TOTAL_ data)",
+                    infoEmpty: "Data kosong",
+                    infoFiltered: "(filter dari _MAX_)",
+                    paginate: {
+                        first: "<<",
+                        last: ">>",
+                        next: ">",
+                        previous: "<"
+                    }
+                },
+                dom: '<"flex flex-col sm:flex-row justify-between items-center mb-4 gap-4"lf>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
+                columnDefs: [{
+                        orderable: false,
+                        targets: 6
+                    }, // Disable sorting on Action column (now index 6)
+                    {
+                        className: "dt-head-center",
+                        targets: [0, 1, 2, 3, 4, 5, 6]
+                    },
+                ],
+                initComplete: function() {
+                    // Hide spinner
+                    $('#loadingSpinner').addClass('hidden');
+                    // Show table
+                    $('#tableWrapper').removeClass('hidden');
+                    // Fade in table
+                    setTimeout(function() {
+                        $('#tableWrapper').removeClass('opacity-0');
+                    }, 50);
+
+                    // Styling search input manually to match theme
+                    $('.dataTables_filter input').addClass('form-input block w-full sm:w-64 rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 px-3 shadow-sm');
+                    // Styling length select
+                    $('.dataTables_length select').addClass('form-select rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 pl-3 pr-10 shadow-sm');
+                }
+            });
+        });
+    </script>
+    @endpush
+</x-app-layout>
