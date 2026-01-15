@@ -44,8 +44,17 @@ class LoginRequest extends FormRequest
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
+            // Custom validation messages
+            $user = \App\Models\User::where('email', $this->input('email'))->first();
+
+            if (!$user) {
+                $message = 'Akun dengan email tersebut tidak ditemukan.';
+            } else {
+                $message = 'Password yang Anda masukkan salah.';
+            }
+
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => $message,
             ]);
         }
 
@@ -80,6 +89,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->string('email')) . '|' . $this->ip());
     }
 }
