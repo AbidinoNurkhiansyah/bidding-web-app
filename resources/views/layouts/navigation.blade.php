@@ -119,7 +119,7 @@
                 </x-responsive-nav-link>
 
                 <!-- Authentication -->
-                <x-responsive-nav-link href="#" onclick="event.preventDefault(); confirmLogout();">
+                <x-responsive-nav-link onclick="event.preventDefault(); confirmLogout();">
                     {{ __('Log Out') }}
                 </x-responsive-nav-link>
             </div>
@@ -136,23 +136,3 @@
         </div>
     </div>
 </nav>
-
-<script>
-    function confirmLogout() {
-        Swal.fire({
-            title: 'Konfirmasi Logout',
-            text: "Apakah Anda yakin ingin keluar?",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#1f2937',
-            cancelButtonColor: '#6b7280',
-            confirmButtonText: 'Ya, Logout',
-            cancelButtonText: 'Batal',
-            reverseButtons: true
-        }).then((result) => {
-            if (result.isConfirmed) {
-                document.getElementById('logout-form').submit();
-            }
-        });
-    }
-</script>
