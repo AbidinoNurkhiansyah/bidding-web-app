@@ -1,6 +1,16 @@
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100 fixed w-full top-0 z-50 shadow-sm">
+    @php
+    $unbiddenCount = 0;
+    if(Auth::check() && !Auth::user()->isAdmin()) {
+    $unbiddenCount = \App\Models\Product::where('bid_end_datetime', '>', now())
+    ->whereDoesntHave('bids', function($query){
+    $query->where('user_id', Auth::id());
+    })
+    ->count();
+    }
+    @endphp
     <!-- Primary Navigation Menu -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
             <div class="flex">
                 <!-- Logo -->
@@ -15,11 +25,16 @@
 
 
                     <x-nav-link :href="route('products.index')" :active="request()->routeIs('products.*')">
-                        {{ __('Daftar Produk') }}
+                        {{ __('Products') }}
+                        @if(Auth::check() && !Auth::user()->isAdmin() && $unbiddenCount > 0)
+                        <span class="ml-2 inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full">
+                            {{ $unbiddenCount }}
+                        </span>
+                        @endif
                     </x-nav-link>
 
                     <x-nav-link :href="route('my-bids')" :active="request()->routeIs('my-bids')">
-                        {{ __('Riwayat Bid') }}
+                        {{ __('My Bids') }}
                     </x-nav-link>
 
                     @auth
@@ -88,12 +103,17 @@
         <div class="pt-2 pb-3 space-y-1">
 
 
-            <x-responsive-nav-link :href="route('products.index')" :active="request()->routeIs('products.index')">
-                {{ __('Daftar Produk') }}
+            <x-responsive-nav-link :href="route('products.index')" :active="request()->routeIs('products.index')" class="flex justify-between items-center">
+                <span>{{ __('Products') }}</span>
+                @if(Auth::check() && !Auth::user()->isAdmin() && isset($unbiddenCount) && $unbiddenCount > 0)
+                <span class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                    {{ $unbiddenCount }}
+                </span>
+                @endif
             </x-responsive-nav-link>
 
             <x-responsive-nav-link :href="route('my-bids')" :active="request()->routeIs('my-bids')">
-                {{ __('Riwayat Bid') }}
+                {{ __('My Bids') }}
             </x-responsive-nav-link>
 
             @auth
