@@ -69,6 +69,7 @@
                             <tr>
                                 <th scope="col" class="px-3 py-3 rounded-tl-lg text-center w-8 font-semibold">No</th>
                                 <th scope="col" class="px-3 py-3 font-semibold">Product Name</th>
+                                <th scope="col" class="px-3 py-3 font-semibold">Qty</th>
                                 <th scope="col" class="px-3 py-3 font-semibold">OEM</th>
                                 @if(Auth::user()->isAdmin())
                                 <th scope="col" class="px-3 py-3 text-right font-semibold">Harga Awal</th>
@@ -108,6 +109,11 @@
                                     </td>
                                     <td class="px-3 py-3">
                                         <div class="font-medium text-gray-800 line-clamp-1 max-w-xs group-hover:text-blue-600 transition-colors" title="{{ $product->name }}">{{ $product->name }}</div>
+                                    </td>
+                                    <td class="px-3 py-3">
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
+                                            {{ $product->qty ?? '-' }}
+                                        </span>
                                     </td>
                                     <td class="px-3 py-3">
                                         <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
