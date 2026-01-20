@@ -18,8 +18,19 @@ class DatabaseSeeder extends Seeder
         // User::factory(10)->create();
 
         User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            'name' => 'Supplier Satu',
+            'email' => 'supplier1@example.com',
+            'username' => 'supplier1', // Tambahkan username jika diperlukan validasi
+            'password' => bcrypt('password'),
+            'type' => '2', // 2 = User Biasa / Supplier
+        ]);
+
+        User::factory()->create([
+            'name' => 'Supplier Dua',
+            'email' => 'supplier2@example.com',
+            'username' => 'supplier2',
+            'password' => bcrypt('password'),
+            'type' => '2', // 2 = User Biasa / Supplier
         ]);
     }
 }
