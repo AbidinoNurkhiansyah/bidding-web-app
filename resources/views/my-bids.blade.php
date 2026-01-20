@@ -84,7 +84,7 @@
     @include('products.modal_partial')
 
     @push('scripts')
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
     <script>
         $(document).ready(function() {
             const modal = $('#bidModal');

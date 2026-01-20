@@ -1,6 +1,6 @@
 <x-app-layout>
     @push('styles')
-    <link rel="stylesheet" href="https://cdn.datatables.net/2.2.1/css/dataTables.tailwindcss.css">
+    <link rel="stylesheet" href="{{ asset('vendor/datatables/css/dataTables.tailwindcss.css') }}">
     <style>
         /* Custom styling to overrides some DataTables defaults for a premium look */
         .dataTables_wrapper .dataTables_length select {
@@ -158,9 +158,9 @@
     </div>
 
     @push('scripts')
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/2.2.1/js/dataTables.js"></script>
-    <script src="https://cdn.datatables.net/2.2.1/js/dataTables.tailwindcss.js"></script>
+    <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/js/dataTables.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/js/dataTables.tailwindcss.js') }}"></script>
     <script>
         $(document).ready(function() {
             const modal = $('#bidModal');
