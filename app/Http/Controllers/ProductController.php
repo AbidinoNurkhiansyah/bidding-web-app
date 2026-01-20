@@ -16,6 +16,7 @@ class ProductController extends Controller
     public function index()
     {
         $products = Product::with(['category', 'bids'])
+            ->where('bid_end_datetime', '>', now())
             ->orderBy('bid_end_datetime', 'desc')
             ->get();
 
