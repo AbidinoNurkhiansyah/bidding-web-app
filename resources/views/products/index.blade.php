@@ -133,7 +133,7 @@
                                     <td class="px-3 py-3 text-center">
                                         @if($isExpired)
                                         <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500">
-                                            Berakhir
+                                            Ended
                                         </span>
                                         @else
                                         <div class="flex flex-col items-center">
@@ -167,7 +167,7 @@
             const modalContent = $('#modalContent');
             const modalSpinner = `<div class="flex flex-col justify-center items-center h-full py-20">
                                     <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900 mb-4"></div>
-                                    <p class="text-gray-500 font-medium">Memuat detail produk...</p>
+                                    <p class="text-gray-500 font-medium">Loading product details...</p>
                                 </div>`;
 
             // Function to close modal
@@ -194,10 +194,10 @@
                         modalContent.html(content);
                         // Re-initialize any JS needed inside modal if any (e.g., standard form submissions work fine)
                     } else {
-                        modalContent.html('<p class="text-center text-red-500 py-10">Gagal memuat konten. Silakan coba lagi.</p>');
+                        modalContent.html('<p class="text-center text-red-500 py-10">Failed to load content. Please try again.</p>');
                     }
                 }).fail(function() {
-                    modalContent.html('<p class="text-center text-red-500 py-10">Terjadi kesalahan jaringan.</p>');
+                    modalContent.html('<p class="text-center text-red-500 py-10">Network error occurred.</p>');
                 });
             });
 
@@ -225,8 +225,8 @@
                     lengthMenu: "show _MENU_",
                     zeroRecords: "<div class='p-4 text-center text-gray-500'>No products found</div>",
                     info: "Page _PAGE_ of _PAGES_ (_TOTAL_ data)",
-                    infoEmpty: "Data kosong",
-                    infoFiltered: "(filter dari _MAX_)",
+                    infoEmpty: "No data available",
+                    infoFiltered: "(filtered from _MAX_ total records)",
                     paginate: {
                         first: "<<",
                         last: ">>",
