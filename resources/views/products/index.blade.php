@@ -49,18 +49,18 @@
 
 
     <div class="py-4 bg-gray-50 min-h-screen">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-full mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl p-5 border border-gray-100">
                 <div class="flex justify-between items-center mb-4">
                     <div>
-                        <h3 class="text-xl font-bold text-gray-800">{{ __('Daftar Produk Bidding') }}</h3>
-                        <p class="text-xs text-gray-500 mt-1">{{ __('Cari dan menangkan penawaran terbaik hari ini.') }}</p>
+                        <h3 class="text-xl font-bold text-gray-800">{{ __('Bidding Product List') }}</h3>
+                        <p class="text-xs text-gray-500 mt-1">{{ __('Find and win the best offer today.') }}</p>
                     </div>
                 </div>
 
                 <div id="loadingSpinner" class="flex flex-col justify-center items-center py-20">
                     <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900 mb-2"></div>
-                    <p class="text-xs text-gray-500 font-medium animate-pulse">Memuat...</p>
+                    <p class="text-xs text-gray-500 font-medium animate-pulse">Loading...</p>
                 </div>
 
                 <div id="tableWrapper" class="overflow-x-auto relative hidden opacity-0 transition-opacity duration-300">
@@ -68,12 +68,20 @@
                         <thead class="text-[10px] text-gray-600 uppercase bg-gray-100 tracking-wider">
                             <tr>
                                 <th scope="col" class="px-3 py-3 rounded-tl-lg text-center w-8 font-semibold">No</th>
-                                <th scope="col" class="px-3 py-3 font-semibold">Nama Produk</th>
-                                <th scope="col" class="px-3 py-3 font-semibold">Kategori</th>
+                                <th scope="col" class="px-3 py-3 font-semibold">Product Name</th>
+                                <th scope="col" class="px-3 py-3 font-semibold">OEM</th>
+                                @if(Auth::user()->isAdmin())
                                 <th scope="col" class="px-3 py-3 text-right font-semibold">Harga Awal</th>
-                                <th scope="col" class="px-3 py-3 text-right font-semibold">Bid Saat Ini</th>
-                                <th scope="col" class="px-3 py-3 text-center font-semibold">Status Waktu</th>
-                                <th scope="col" class="px-3 py-3 text-center rounded-tr-lg font-semibold">Aksi</th>
+                                @endif
+                                <th scope="col" class="px-3 py-3 text-right font-semibold">
+                                    @if(Auth::user()->isAdmin())
+                                    current bid
+                                    @else
+                                    your bid
+                                    @endif
+                                </th>
+                                <th scope="col" class="px-3 py-3 text-center font-semibold">end date</th>
+
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -82,60 +90,65 @@
                             $bidEnd = \Carbon\Carbon::parse($product->bid_end_datetime);
                             $isExpired = $bidEnd->isPast();
                             $isEndingSoon = !$isExpired && $bidEnd->diffInHours(now()) < 24;
+
+                                // Logic Tampilan Harga:
+                                if (Auth::user()->isAdmin()) {
+                                // Admin melihat harga terendah aktual (Regular Price) atau Start Bid
+                                $displayPrice = ($product->regular_price > 0) ? $product->regular_price : $product->start_bid;
+                                } else {
+                                // User Biasa / Supplier:
+                                // Hanya pilah bid milik user ini
+                                $myBid = $product->bids->where('user_id', Auth::id())->first();
+                                $displayPrice = $myBid ? $myBid->bid_amount : 0;
+                                }
                                 @endphp
-                                <tr class="bg-white hover:bg-gray-50 transition-colors duration-200">
-                                <td class="px-3 py-3 text-center text-gray-500">
-                                    {{ $loop->iteration }}
-                                </td>
-                                <td class="px-3 py-3">
-                                    <div class="font-medium text-gray-800 line-clamp-1 max-w-xs" title="{{ $product->name }}">{{ $product->name }}</div>
-                                </td>
-                                <td class="px-3 py-3">
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
-                                        {{ $product->category->name ?? 'Umum' }}
-                                    </span>
-                                </td>
-                                <td class="px-3 py-3 text-right font-mono text-gray-500">
-                                    {{ number_format($product->start_bid, 0, ',', '.') }}
-                                </td>
-                                <td class="px-3 py-3 text-right">
-                                    <span class="font-bold font-mono text-slate-700">
-                                        {{ number_format($product->bids->max('bid_amount') ?? $product->start_bid, 0, ',', '.') }}
-                                    </span>
-                                </td>
-                                <td class="px-3 py-3 text-center">
-                                    @if($isExpired)
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500">
-                                        Berakhir
-                                    </span>
-                                    @else
-                                    <div class="flex flex-col items-center">
-                                        <span class="text-[10px] font-semibold {{ $isEndingSoon ? 'text-amber-600' : 'text-emerald-600' }}">
-                                            {{ $bidEnd->diffForHumans() }}
+                                <tr data-href="{{ route('products.show', $product) }}" class="clickable-row bg-white hover:bg-gray-50 transition-colors duration-200 cursor-pointer group">
+                                    <td class="px-3 py-3 text-center text-gray-500">
+                                        {{ $loop->iteration }}
+                                    </td>
+                                    <td class="px-3 py-3">
+                                        <div class="font-medium text-gray-800 line-clamp-1 max-w-xs group-hover:text-blue-600 transition-colors" title="{{ $product->name }}">{{ $product->name }}</div>
+                                    </td>
+                                    <td class="px-3 py-3">
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
+                                            {{ $product->oem ?? '-' }}
                                         </span>
-                                    </div>
+                                    </td>
+                                    @if(Auth::user()->isAdmin())
+                                    <td class="px-3 py-3 text-right font-mono text-gray-500">
+                                        {{ number_format($product->start_bid, 0, ',', '.') }}
+                                    </td>
                                     @endif
-                                </td>
-                                <td class="px-3 py-3 text-center">
-                                    @if(!$isExpired)
-                                    <a href="{{ route('products.show', $product) }}"
-                                        class="inline-flex items-center justify-center px-2 py-1 text-xs font-medium text-white transition-all duration-200 bg-gray-800 rounded hover:bg-gray-900 focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-gray-500 shadow-sm hover:shadow-md">
-                                        <span>Bid</span>
-                                        <svg class="w-3 h-3 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                                        </svg>
-                                    </a>
-                                    @else
-                                    <span class="text-gray-400 cursor-not-allowed text-[10px] font-medium">Closed</span>
-                                    @endif
-                                </td>
+                                    <td class="px-3 py-3 text-right">
+                                        <span class="font-bold font-mono text-slate-700">
+                                            {{ number_format($displayPrice, 0, ',', '.') }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-3 text-center">
+                                        @if($isExpired)
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500">
+                                            Berakhir
+                                        </span>
+                                        @else
+                                        <div class="flex flex-col items-center">
+                                            <span class="text-[10px] font-semibold {{ $isEndingSoon ? 'text-amber-600' : 'text-emerald-600' }}">
+                                                {{ $bidEnd->diffForHumans() }}
+                                            </span>
+                                        </div>
+                                        @endif
+                                    </td>
+
                                 </tr>
                                 @endforeach
                         </tbody>
                     </table>
                 </div>
             </div>
+            @include('products.modal_partial')
         </div>
+    </div>
+    </div>
+    </div>
     </div>
 
     @push('scripts')
@@ -144,6 +157,54 @@
     <script src="https://cdn.datatables.net/2.2.1/js/dataTables.tailwindcss.js"></script>
     <script>
         $(document).ready(function() {
+            const modal = $('#bidModal');
+            const modalContent = $('#modalContent');
+            const modalSpinner = `<div class="flex flex-col justify-center items-center h-full py-20">
+                                    <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900 mb-4"></div>
+                                    <p class="text-gray-500 font-medium">Memuat detail produk...</p>
+                                </div>`;
+
+            // Function to close modal
+            function closeModal() {
+                modal.addClass('hidden');
+                modalContent.html(modalSpinner); // Reset content
+            }
+
+            // Clickable Row Handler (Modified for Modal)
+            $(".clickable-row").click(function(e) {
+                e.preventDefault(); // Prevent default if it was a link
+                let url = $(this).data("href");
+
+                // Show Modal
+                modal.removeClass('hidden');
+
+                // AJAX Fetch
+                $.get(url, function(data) {
+                    // Extract the main grid content from the full page response
+                    // We look for the div with class 'grid grid-cols-1 lg:grid-cols-3'
+                    let content = $(data).find('.grid.grid-cols-1.lg\\:grid-cols-3');
+
+                    if (content.length > 0) {
+                        modalContent.html(content);
+                        // Re-initialize any JS needed inside modal if any (e.g., standard form submissions work fine)
+                    } else {
+                        modalContent.html('<p class="text-center text-red-500 py-10">Gagal memuat konten. Silakan coba lagi.</p>');
+                    }
+                }).fail(function() {
+                    modalContent.html('<p class="text-center text-red-500 py-10">Terjadi kesalahan jaringan.</p>');
+                });
+            });
+
+            // Close Button Handler
+            $('#closeModalBtn, #modalBackdrop').on('click', closeModal);
+
+            // Esc key handler
+            $(document).keydown(function(e) {
+                if (e.key === "Escape" && !modal.hasClass('hidden')) {
+                    closeModal();
+                }
+            });
+
             $('#productsTable').DataTable({
                 responsive: true,
                 stateSave: true, // Keep pagination state
@@ -154,10 +215,10 @@
                 ],
                 language: {
                     search: "",
-                    searchPlaceholder: "Cari produk...",
-                    lengthMenu: "Tampilkan _MENU_",
-                    zeroRecords: "<div class='p-4 text-center text-gray-500'>Tidak ada produk ditemukan</div>",
-                    info: "Halaman _PAGE_ dari _PAGES_ (_TOTAL_ data)",
+                    searchPlaceholder: "Search products...",
+                    lengthMenu: "show _MENU_",
+                    zeroRecords: "<div class='p-4 text-center text-gray-500'>No products found</div>",
+                    info: "Page _PAGE_ of _PAGES_ (_TOTAL_ data)",
                     infoEmpty: "Data kosong",
                     infoFiltered: "(filter dari _MAX_)",
                     paginate: {
@@ -169,14 +230,9 @@
                 },
                 dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"lf>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
                 columnDefs: [{
-                        orderable: false,
-                        targets: 6
-                    }, // Disable sorting on Action column (now index 6)
-                    {
-                        className: "dt-head-center",
-                        targets: [0, 1, 2, 3, 4, 5, 6]
-                    },
-                ],
+                    className: "dt-head-center",
+                    targets: "_all"
+                }, ],
                 initComplete: function() {
                     // Hide spinner
                     $('#loadingSpinner').addClass('hidden');

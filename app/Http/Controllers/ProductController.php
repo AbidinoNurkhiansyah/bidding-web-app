@@ -29,7 +29,17 @@ class ProductController extends Controller
     {
         $product->load(['category', 'bids.user']);
 
-        $current_bid = $product->bids()->max('bid_amount') ?? $product->start_bid;
+        // Logic Price Display
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        if ($user && !$user->isAdmin()) {
+            // User/Supplier: HANYA melihat bid mereka sendiri
+            $myBid = $product->bids->where('user_id', Auth::id())->first();
+            $current_bid = $myBid ? $myBid->bid_amount : 0;
+        } else {
+            // Admin: Melihat harga terendah aktual (Regular Price) atau Start Bid
+            $current_bid = ($product->regular_price > 0) ? $product->regular_price : $product->start_bid;
+        }
 
         return view('products.show', compact('product', 'current_bid'));
     }
@@ -40,14 +50,12 @@ class ProductController extends Controller
     public function storeBid(Request $request, Product $product)
     {
         $request->validate([
-            'bid_amount' => 'required|numeric',
+            'bid_amount' => 'required|numeric|min:0',
         ]);
 
-        $min_bid = ($product->bids()->max('bid_amount') ?? $product->start_bid) + 0.01;
-
-        if ($request->bid_amount < $min_bid) {
-            return back()->with('error', 'Bid Anda harus lebih besar dari penawaran saat ini (min: ' . number_format($min_bid, 2) . ').');
-        }
+        // Logic Reverse Auction: User bebas input berapapun.
+        // Tidak ada batasan harus lebih kecil (sesuai request user "supplier lain bisa mengisi bid brp saja")
+        // Tapi "yang paling kecil yang ditampilkan".
 
         if (Carbon::parse($product->bid_end_datetime)->isPast()) {
             return back()->with('error', 'Bidding untuk produk ini sudah berakhir.');
@@ -61,7 +69,6 @@ class ProductController extends Controller
         if ($existingBid) {
             $existingBid->update([
                 'bid_amount' => $request->bid_amount,
-                // optionally update updated_at if you want to track when they changed it, Laravel does this automatically
             ]);
             $message = 'Penawaran Anda berhasil diperbarui!';
         } else {
@@ -73,6 +80,20 @@ class ProductController extends Controller
             ]);
             $message = 'Penawaran Anda berhasil dikirim!';
         }
+
+        // Logika Update Regular Price (Acuan Harga Terendah)
+        // 1. Jika regular_price masih 0, ambil bid ini sebagai harga awal/acuan.
+        // 2. Jika regular_price sudah ada, update HANYA jika bid baru LEBIH KECIL dari regular_price.
+
+        $currentRegularPrice = $product->regular_price;
+        $newBidAmount = $request->bid_amount;
+
+        if ($currentRegularPrice == 0 || $newBidAmount < $currentRegularPrice) {
+            $product->regular_price = $newBidAmount;
+            $product->save();
+        }
+
+        // Note: Data bid tetap tersimpan di tabel `bids` sebagai history walau tidak mengupdate regular_price
 
         return back()->with('success', $message);
     }
