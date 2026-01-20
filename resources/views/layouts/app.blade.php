@@ -37,18 +37,46 @@
         </main>
     </div>
 
-    <!-- Logout Confirmation Script -->
+    <!-- Global Session Alerts -->
+    <div id="session-alert-data" data-success="{{ session('success') }}" data-error="{{ session('error') }}" class="hidden"></div>
     <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const dataEl = document.getElementById('session-alert-data');
+            const successMsg = dataEl.dataset.success;
+            const errorMsg = dataEl.dataset.error;
+
+            if (successMsg) {
+                Swal.fire({
+                    title: 'Success!',
+                    text: successMsg,
+                    icon: 'success',
+                    timer: 3000,
+                    showConfirmButton: false,
+                    toast: true,
+                    position: 'center'
+                });
+            }
+
+            if (errorMsg) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: errorMsg,
+                    icon: 'error',
+                    confirmButtonColor: '#3085d6',
+                });
+            }
+        });
+
         function confirmLogout() {
             Swal.fire({
-                title: 'Konfirmasi Logout',
-                text: "Apakah Anda yakin ingin keluar?",
+                title: 'Logout Confirmation',
+                text: "Are you sure you want to log out?",
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: 'red',
-                cancelButtonColor: 'blue',
-                confirmButtonText: 'Ya, Logout',
-                cancelButtonText: 'Batal',
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, Logout',
+                cancelButtonText: 'Cancel',
                 reverseButtons: true
             }).then((result) => {
                 if (result.isConfirmed) {

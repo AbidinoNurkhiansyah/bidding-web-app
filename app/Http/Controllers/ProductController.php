@@ -59,7 +59,7 @@ class ProductController extends Controller
         // Tapi "yang paling kecil yang ditampilkan".
 
         if (Carbon::parse($product->bid_end_datetime)->isPast()) {
-            return back()->with('error', 'Bidding untuk produk ini sudah berakhir.');
+            return back()->with('error', 'Bidding for this product has ended.');
         }
 
         // Check if user already has a bid for this product
@@ -71,7 +71,7 @@ class ProductController extends Controller
             $existingBid->update([
                 'bid_amount' => $request->bid_amount,
             ]);
-            $message = 'Penawaran Anda berhasil diperbarui!';
+            $message = 'Your offer has been successfully updated!';
         } else {
             Bid::create([
                 'user_id' => Auth::id(),
@@ -79,7 +79,7 @@ class ProductController extends Controller
                 'bid_amount' => $request->bid_amount,
                 'status' => 1, // 1=bid
             ]);
-            $message = 'Penawaran Anda berhasil dikirim!';
+            $message = 'Your offer has been successfully sent!';
         }
 
         // Logika Update Regular Price (Acuan Harga Terendah)
