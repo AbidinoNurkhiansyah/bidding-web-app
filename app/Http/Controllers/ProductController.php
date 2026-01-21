@@ -62,35 +62,20 @@ class ProductController extends Controller
             return back()->with('error', 'Bidding for this product has ended.');
         }
 
-        // Check if user already has a bid for this product
-        $existingBid = Bid::where('user_id', Auth::id())
-            ->where('product_id', $product->id)
-            ->first();
+        Bid::create([
+            'user_id' => Auth::id(),
+            'product_id' => $product->id,
+            'bid_amount' => $request->bid_amount,
+            'status' => 1, // 1=bid
+        ]);
+        $message = 'Your offer has been successfully sent!';
 
-        if ($existingBid) {
-            $existingBid->update([
-                'bid_amount' => $request->bid_amount,
-            ]);
-            $message = 'Your offer has been successfully updated!';
-        } else {
-            Bid::create([
-                'user_id' => Auth::id(),
-                'product_id' => $product->id,
-                'bid_amount' => $request->bid_amount,
-                'status' => 1, // 1=bid
-            ]);
-            $message = 'Your offer has been successfully sent!';
-        }
-
-        // Logika Update Regular Price (Acuan Harga Terendah)
-        // 1. Jika regular_price masih 0, ambil bid ini sebagai harga awal/acuan.
-        // 2. Jika regular_price sudah ada, update HANYA jika bid baru LEBIH KECIL dari regular_price.
-
-        $currentRegularPrice = $product->regular_price;
+        // Logika Update Start Bid (Acuan Harga Terendah)
+        // Update HANYA jika bid baru LEBIH KECIL dari start_bid saat ini.
         $newBidAmount = $request->bid_amount;
 
-        if ($currentRegularPrice == 0 || $newBidAmount < $currentRegularPrice) {
-            $product->regular_price = $newBidAmount;
+        if ($newBidAmount < $product->start_bid) {
+            $product->start_bid = $newBidAmount;
             $product->save();
         }
 

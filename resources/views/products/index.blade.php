@@ -94,13 +94,11 @@
 
                                 // Logic Tampilan Harga:
                                 if (Auth::user()->isAdmin()) {
-                                // Admin melihat harga terendah aktual (Regular Price) atau Start Bid
-                                $displayPrice = ($product->regular_price > 0) ? $product->regular_price : $product->start_bid;
-                                } else {
-                                // User Biasa / Supplier:
-                                // Hanya pilah bid milik user ini
-                                $myBid = $product->bids->where('user_id', Auth::id())->first();
-                                $displayPrice = $myBid ? $myBid->bid_amount : 0;
+                                // Admin melihat harga terendah aktual (sekarang disimpan di start_bid)
+                                $displayPrice = $product->start_bid;
+                                } else { // User Biasa / Supplier: Ambil bid TERAKHIR milik user ini
+                                $myLatestBid = $product->bids->where('user_id', Auth::id())->sortByDesc('date_created')->first();
+                                $displayPrice = $myLatestBid ? $myLatestBid->bid_amount : 0;
                                 }
                                 @endphp
                                 <tr data-href="{{ route('products.show', $product) }}" class="clickable-row bg-white hover:bg-gray-50 transition-colors duration-200 cursor-pointer group">
