@@ -23,7 +23,7 @@
                             @php
                             $product = $bid->product;
                             // Real lowest bid (Winning bid) used for status check
-                            $realLowestBid = ($product->regular_price > 0) ? $product->regular_price : $product->bids()->min('bid_amount');
+                            $realLowestBid = $product->start_bid;
 
                             // Logika Tampilan Bid Awal (Sinkron dengan halaman lain)
                             if ($product->start_bid > 0) {
