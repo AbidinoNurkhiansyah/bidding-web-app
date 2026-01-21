@@ -99,4 +99,34 @@ class ProductController extends Controller
 
         return view('my-bids', compact('bids'));
     }
+
+    /**
+     * Display a listing of products won by the authenticated user.
+     */
+    public function winProducts(Request $request)
+    {
+        $status = $request->query('status', 'all');
+
+        $query = Product::where('id_winner', Auth::id())
+            ->with(['category']);
+
+        if ($status === 'complete') {
+            $query->where(function ($q) {
+                $q->whereNotNull('quo_temp')->where('quo_temp', '!=', '')
+                    ->orWhereNotNull('quotation_no')->where('quotation_no', '!=', '');
+            });
+        } elseif ($status === 'waiting') {
+            $query->where(function ($q) {
+                $q->where(function ($sq) {
+                    $sq->whereNull('quo_temp')->orWhere('quo_temp', '=', '');
+                })->where(function ($sq) {
+                    $sq->whereNull('quotation_no')->orWhere('quotation_no', '=', '');
+                });
+            });
+        }
+
+        $products = $query->orderBy('date_created', 'desc')->get();
+
+        return view('products.win', compact('products', 'status'));
+    }
 }

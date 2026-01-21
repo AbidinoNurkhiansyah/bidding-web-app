@@ -12,6 +12,7 @@ Route::middleware(['auth', 'verified', 'prevent.back.history'])->group(function 
     Route::get('/my-bids', [ProductController::class, 'myBids'])->name('my-bids');
     Route::get('/products', [ProductController::class, 'index'])->name('products.index');
     Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
+    Route::get('/win-products', [ProductController::class, 'winProducts'])->name('win-products');
     Route::post('/products/{product}/bid', [ProductController::class, 'storeBid'])->name('products.bid');
 });
 

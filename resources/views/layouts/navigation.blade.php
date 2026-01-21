@@ -37,6 +37,10 @@
                         {{ __('My Bids') }}
                     </x-nav-link>
 
+                    <x-nav-link :href="route('win-products')" :active="request()->routeIs('win-products')">
+                        {{ __('Win Product') }}
+                    </x-nav-link>
+
                     @auth
                     @if(Auth::user()->isAdmin())
                     <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
@@ -110,6 +114,10 @@
 
             <x-responsive-nav-link :href="route('my-bids')" :active="request()->routeIs('my-bids')">
                 {{ __('My Bids') }}
+            </x-responsive-nav-link>
+
+            <x-responsive-nav-link :href="route('win-products')" :active="request()->routeIs('win-products')">
+                {{ __('Win Product') }}
             </x-responsive-nav-link>
 
             @auth
