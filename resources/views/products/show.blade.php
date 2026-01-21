@@ -68,8 +68,7 @@
                             <table class="w-full text-left">
                                 <thead>
                                     <tr class="border-b border-gray-100">
-                                        <th class="pb-3 text-sm font-semibold text-gray-600 pl-2">User</th>
-                                        <th class="pb-3 text-sm font-semibold text-gray-600 text-right">Bid Amount</th>
+                                        <th class="pb-3 text-sm font-semibold text-gray-600 text-left pl-2">Bid Amount</th>
                                         <th class="pb-3 text-sm font-semibold text-gray-600 text-right pr-2">Time</th>
                                     </tr>
                                 </thead>
@@ -87,22 +86,16 @@
 
                                     @forelse($visibleBids as $bid)
                                     <tr class="border-b border-gray-50 last:border-0 hover:bg-gray-50 transition-colors">
-                                        <td class="py-3 pl-2 text-gray-900 font-medium">
-                                            {{ $bid->user->name }}
-                                            <!-- @if($loop->first)
-                                            <span class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-700 border border-green-200 uppercase tracking-wide">Terendah</span>
-                                            @endif -->
-                                        </td>
-                                        <td class="py-3 text-right font-mono font-bold text-gray-800">
+                                        <td class="py-3 pl-2 text-left font-mono font-bold text-gray-800">
                                             Rp {{ number_format($bid->bid_amount, 0, ',', '.') }}
                                         </td>
                                         <td class="py-3 pr-2 text-right text-gray-500">
-                                            {{ $bid->date_created->diffForHumans() }}
+                                            {{ $bid->date_created->format('d/m/Y H:i:s') }}
                                         </td>
                                     </tr>
                                     @empty
                                     <tr>
-                                        <td colspan="3" class="py-8 text-center text-gray-400 italic bg-gray-50 rounded-lg mt-2">
+                                        <td colspan="2" class="py-8 text-center text-gray-400 italic bg-gray-50 rounded-lg mt-2">
                                             Start bidding for this product.
                                         </td>
                                     </tr>
