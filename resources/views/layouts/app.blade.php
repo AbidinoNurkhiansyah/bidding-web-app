@@ -8,13 +8,17 @@
 
     <title>{{ config('app.name', 'Laravel') }}</title>
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
-    <!-- Scripts -->
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <!-- Manual Asset Loading (Local/Production) -->
+    @php
+    $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true);
+    @endphp
+    <link rel="stylesheet" href="{{ asset('build/' . $manifest['resources/css/app.css']['file']) }}">
+    <script src="{{ asset('build/' . $manifest['resources/js/app.js']['file']) }}" defer></script>
+    @if(isset($manifest['resources/js/app.js']['css']))
+    @foreach($manifest['resources/js/app.js']['css'] as $cssFile)
+    <link rel="stylesheet" href="{{ asset('build/' . $cssFile) }}">
+    @endforeach
+    @endif
     @stack('styles')
 
 </head>
