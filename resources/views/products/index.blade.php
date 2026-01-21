@@ -111,12 +111,12 @@
                                         <div class="font-medium text-gray-800 line-clamp-1 max-w-xs group-hover:text-blue-600 transition-colors" title="{{ $product->name }}">{{ $product->name }}</div>
                                     </td>
                                     <td class="px-3 py-3">
-                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
+                                        <span class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-gray-600">
                                             {{ $product->qty ?? '-' }}
                                         </span>
                                     </td>
                                     <td class="px-3 py-3">
-                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
+                                        <span class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-gray-600">
                                             {{ $product->oem ?? '-' }}
                                         </span>
                                     </td>
@@ -138,7 +138,7 @@
                                         @else
                                         <div class="flex flex-col items-center">
                                             <span class="text-[10px] font-semibold {{ $isEndingSoon ? 'text-amber-600' : 'text-emerald-600' }}">
-                                                {{ $bidEnd->diffForHumans() }}
+                                                {{ (int)now()->diffInDays($bidEnd) }} days
                                             </span>
                                         </div>
                                         @endif
@@ -162,100 +162,102 @@
     <script src="{{ asset('vendor/datatables/js/dataTables.js') }}"></script>
     <script src="{{ asset('vendor/datatables/js/dataTables.tailwindcss.js') }}"></script>
     <script>
-        $(document).ready(function() {
-            const modal = $('#bidModal');
-            const modalContent = $('#modalContent');
-            const modalSpinner = `<div class="flex flex-col justify-center items-center h-full py-20">
+        (function($) {
+            $(document).ready(function() {
+                const modal = $('#bidModal');
+                const modalContent = $('#modalContent');
+                const modalSpinner = `<div class="flex flex-col justify-center items-center h-full py-20">
                                     <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900 mb-4"></div>
                                     <p class="text-gray-500 font-medium">Loading product details...</p>
                                 </div>`;
 
-            // Function to close modal
-            function closeModal() {
-                modal.addClass('hidden');
-                modalContent.html(modalSpinner); // Reset content
-            }
+                // Function to close modal
+                function closeModal() {
+                    modal.addClass('hidden');
+                    modalContent.html(modalSpinner); // Reset content
+                }
 
-            // Clickable Row Handler (Modified for Modal)
-            $(".clickable-row").click(function(e) {
-                e.preventDefault(); // Prevent default if it was a link
-                let url = $(this).data("href");
+                // Clickable Row Handler (Modified for Modal)
+                $(document).on('click', ".clickable-row", function(e) {
+                    e.preventDefault(); // Prevent default if it was a link
+                    let url = $(this).data("href");
 
-                // Show Modal
-                modal.removeClass('hidden');
+                    // Show Modal
+                    modal.removeClass('hidden');
 
-                // AJAX Fetch
-                $.get(url, function(data) {
-                    // Extract the main grid content from the full page response
-                    // We look for the div with class 'grid grid-cols-1 lg:grid-cols-3'
-                    let content = $(data).find('.grid.grid-cols-1.lg\\:grid-cols-3');
+                    // AJAX Fetch
+                    $.get(url, function(data) {
+                        // Extract the main grid content from the full page response
+                        // We look for the div with class 'grid grid-cols-1 lg:grid-cols-3'
+                        let content = $(data).find('.grid.grid-cols-1.lg\\:grid-cols-3');
 
-                    if (content.length > 0) {
-                        modalContent.html(content);
-                        // Re-initialize any JS needed inside modal if any (e.g., standard form submissions work fine)
-                    } else {
-                        modalContent.html('<p class="text-center text-red-500 py-10">Failed to load content. Please try again.</p>');
+                        if (content.length > 0) {
+                            modalContent.html(content);
+                            // Re-initialize any JS needed inside modal if any (e.g., standard form submissions work fine)
+                        } else {
+                            modalContent.html('<p class="text-center text-red-500 py-10">Failed to load content. Please try again.</p>');
+                        }
+                    }).fail(function() {
+                        modalContent.html('<p class="text-center text-red-500 py-10">Network error occurred.</p>');
+                    });
+                });
+
+                // Close Button Handler
+                $('#closeModalBtn, #modalBackdrop').on('click', closeModal);
+
+                // Esc key handler
+                $(document).on('keydown', function(e) {
+                    if (e.key === "Escape" && !modal.hasClass('hidden')) {
+                        closeModal();
                     }
-                }).fail(function() {
-                    modalContent.html('<p class="text-center text-red-500 py-10">Network error occurred.</p>');
+                });
+
+                $('#productsTable').DataTable({
+                    responsive: true,
+                    stateSave: true, // Keep pagination state
+                    pageLength: 7,
+                    lengthMenu: [
+                        [7, 10, 25, 50],
+                        [7, 10, 25, 50]
+                    ],
+                    language: {
+                        search: "",
+                        searchPlaceholder: "Search products...",
+                        lengthMenu: "show _MENU_",
+                        zeroRecords: "<div class='p-4 text-center text-gray-500'>No products found</div>",
+                        info: "Page _PAGE_ of _PAGES_ (_TOTAL_ data)",
+                        infoEmpty: "No data available",
+                        infoFiltered: "(filtered from _MAX_ total records)",
+                        paginate: {
+                            first: "<<",
+                            last: ">>",
+                            next: ">",
+                            previous: "<"
+                        }
+                    },
+                    dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"lf>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
+                    columnDefs: [{
+                        className: "dt-head-center",
+                        targets: "_all"
+                    }, ],
+                    initComplete: function() {
+                        // Hide spinner
+                        $('#loadingSpinner').addClass('hidden');
+                        // Show table
+                        $('#tableWrapper').removeClass('hidden');
+                        // Fade in table
+                        setTimeout(function() {
+                            $('#tableWrapper').removeClass('opacity-0');
+                        }, 50);
+
+                        // Styling search input manually to match theme
+                        $('.dataTables_filter input').addClass('form-input block w-full sm:w-64 rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 px-3 shadow-sm');
+                        // Styling length select
+                        $('.dataTables_length select').addClass('form-select rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 pl-3 pr-10 shadow-sm');
+                    }
                 });
             });
-
-            // Close Button Handler
-            $('#closeModalBtn, #modalBackdrop').on('click', closeModal);
-
-            // Esc key handler
-            $(document).keydown(function(e) {
-                if (e.key === "Escape" && !modal.hasClass('hidden')) {
-                    closeModal();
-                }
-            });
-
-            $('#productsTable').DataTable({
-                responsive: true,
-                stateSave: true, // Keep pagination state
-                pageLength: 7,
-                lengthMenu: [
-                    [7, 10, 25, 50],
-                    [7, 10, 25, 50]
-                ],
-                language: {
-                    search: "",
-                    searchPlaceholder: "Search products...",
-                    lengthMenu: "show _MENU_",
-                    zeroRecords: "<div class='p-4 text-center text-gray-500'>No products found</div>",
-                    info: "Page _PAGE_ of _PAGES_ (_TOTAL_ data)",
-                    infoEmpty: "No data available",
-                    infoFiltered: "(filtered from _MAX_ total records)",
-                    paginate: {
-                        first: "<<",
-                        last: ">>",
-                        next: ">",
-                        previous: "<"
-                    }
-                },
-                dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"lf>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
-                columnDefs: [{
-                    className: "dt-head-center",
-                    targets: "_all"
-                }, ],
-                initComplete: function() {
-                    // Hide spinner
-                    $('#loadingSpinner').addClass('hidden');
-                    // Show table
-                    $('#tableWrapper').removeClass('hidden');
-                    // Fade in table
-                    setTimeout(function() {
-                        $('#tableWrapper').removeClass('opacity-0');
-                    }, 50);
-
-                    // Styling search input manually to match theme
-                    $('.dataTables_filter input').addClass('form-input block w-full sm:w-64 rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 px-3 shadow-sm');
-                    // Styling length select
-                    $('.dataTables_length select').addClass('form-select rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 pl-3 pr-10 shadow-sm');
-                }
-            });
-        });
+        })(jQuery);
     </script>
     @endpush
 </x-app-layout>

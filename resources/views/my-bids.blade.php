@@ -86,53 +86,55 @@
     @push('scripts')
     <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
     <script>
-        $(document).ready(function() {
-            const modal = $('#bidModal');
-            const modalContent = $('#modalContent');
-            const modalSpinner = `<div class="flex flex-col justify-center items-center h-full py-20">
+        (function($) {
+            $(document).ready(function() {
+                const modal = $('#bidModal');
+                const modalContent = $('#modalContent');
+                const modalSpinner = `<div class="flex flex-col justify-center items-center h-full py-20">
                                     <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900 mb-4"></div>
                                     <p class="text-gray-500 font-medium">Loading product details...</p>
                                 </div>`;
 
-            // Function to close modal
-            function closeModal() {
-                modal.addClass('hidden');
-                modalContent.html(modalSpinner); // Reset content
-            }
+                // Function to close modal
+                function closeModal() {
+                    modal.addClass('hidden');
+                    modalContent.html(modalSpinner); // Reset content
+                }
 
-            // Clickable Row Handler
-            $(".clickable-row").click(function(e) {
-                e.preventDefault();
-                let url = $(this).data("href");
+                // Clickable Row Handler
+                $(document).on('click', ".clickable-row", function(e) {
+                    e.preventDefault();
+                    let url = $(this).data("href");
 
-                // Show Modal
-                modal.removeClass('hidden');
+                    // Show Modal
+                    modal.removeClass('hidden');
 
-                // AJAX Fetch
-                $.get(url, function(data) {
-                    // Extract the main grid content
-                    let content = $(data).find('.grid.grid-cols-1.lg\\:grid-cols-3');
+                    // AJAX Fetch
+                    $.get(url, function(data) {
+                        // Extract the main grid content
+                        let content = $(data).find('.grid.grid-cols-1.lg\\:grid-cols-3');
 
-                    if (content.length > 0) {
-                        modalContent.html(content);
-                    } else {
-                        modalContent.html('<p class="text-center text-red-500 py-10">Failed to load content.</p>');
+                        if (content.length > 0) {
+                            modalContent.html(content);
+                        } else {
+                            modalContent.html('<p class="text-center text-red-500 py-10">Failed to load content.</p>');
+                        }
+                    }).fail(function() {
+                        modalContent.html('<p class="text-center text-red-500 py-10">Network error.</p>');
+                    });
+                });
+
+                // Close Button Handler
+                $('#closeModalBtn, #modalBackdrop').on('click', closeModal);
+
+                // Esc key handler
+                $(document).on('keydown', function(e) {
+                    if (e.key === "Escape" && !modal.hasClass('hidden')) {
+                        closeModal();
                     }
-                }).fail(function() {
-                    modalContent.html('<p class="text-center text-red-500 py-10">Network error.</p>');
                 });
             });
-
-            // Close Button Handler
-            $('#closeModalBtn, #modalBackdrop').on('click', closeModal);
-
-            // Esc key handler
-            $(document).keydown(function(e) {
-                if (e.key === "Escape" && !modal.hasClass('hidden')) {
-                    closeModal();
-                }
-            });
-        });
+        })(jQuery);
     </script>
     @endpush
 </x-app-layout>
