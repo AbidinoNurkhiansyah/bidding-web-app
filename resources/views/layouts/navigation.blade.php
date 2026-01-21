@@ -47,41 +47,37 @@
                 </div>
             </div>
 
-            <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
+            <!-- Auth & Navigation Controls -->
+            <div class="hidden sm:flex sm:items-center sm:ms-6 space-x-5">
                 @auth
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
+                <!-- User Info -->
+                <div class="flex items-center px-3 py-1 bg-gray-50 rounded-full border border-gray-100">
+                    <div class="h-2 w-2 rounded-full bg-emerald-500 mr-2"></div>
+                    <span class="text-sm font-bold text-gray-700">{{ Auth::user()->name }}</span>
+                </div>
 
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </button>
-                    </x-slot>
+                <!-- Profile Link -->
+                <div class="flex h-16">
+                    <x-nav-link :href="route('profile.edit')" :active="request()->routeIs('profile.edit')">
+                        {{ __('Profile') }}
+                    </x-nav-link>
+                </div>
 
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('Profile') }}
-                        </x-dropdown-link>
+                <!-- Logout Control -->
+                <form method="POST" action="{{ route('logout') }}" id="logout-form" class="hidden">
+                    @csrf
+                </form>
 
-                        <!-- Authentication -->
-                        <form method="POST" action="{{ route('logout') }}" id="logout-form">
-                            @csrf
-                        </form>
-
-                        <x-dropdown-link href="#" onclick="event.preventDefault(); confirmLogout();">
-                            {{ __('Log Out') }}
-                        </x-dropdown-link>
-                    </x-slot>
-                </x-dropdown>
+                <button onclick="confirmLogout()" class="inline-flex items-center px-4 py-1.5 text-sm font-bold text-gray-500 hover:text-red-600 border border-transparent hover:border-red-100 hover:bg-red-50 rounded-lg transition-all duration-200">
+                    <svg class="h-4 w-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                    {{ __('Logout') }}
+                </button>
                 @else
                 <div class="space-x-4">
-                    <a href="{{ route('login') }}" class="text-sm text-gray-700 underline hover:text-gray-900">Log in</a>
-                    <a href="{{ route('register') }}" class="text-sm text-gray-700 underline hover:text-gray-900">Register</a>
+                    <a href="{{ route('login') }}" class="text-sm font-bold text-gray-600 hover:text-gray-900 transition-colors">Log in</a>
+                    <a href="{{ route('register') }}" class="inline-flex items-center px-4 py-2 bg-gray-900 text-white text-sm font-bold rounded-lg hover:bg-black transition-all">Register</a>
                 </div>
                 @endauth
             </div>
