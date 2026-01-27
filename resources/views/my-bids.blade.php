@@ -49,7 +49,7 @@
                                     </span>
                                     @if($isLeading)
                                     <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800 border border-green-200">
-                                        Leading
+                                        {{ $isExpired ? 'Winner' : 'Leading' }}
                                     </span>
                                     @endif
                                 </td>

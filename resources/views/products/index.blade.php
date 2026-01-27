@@ -213,10 +213,10 @@
                 $('#productsTable').DataTable({
                     responsive: true,
                     stateSave: true, // Keep pagination state
-                    pageLength: 7,
+                    pageLength: 10,
                     lengthMenu: [
-                        [7, 10, 25, 50],
-                        [7, 10, 25, 50]
+                        [10, 50, 100],
+                        [10, 50, 100]
                     ],
                     language: {
                         search: "",

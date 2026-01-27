@@ -7,6 +7,7 @@ use App\Models\Bid;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
@@ -76,6 +77,7 @@ class ProductController extends Controller
 
         if ($newBidAmount < $product->start_bid) {
             $product->start_bid = $newBidAmount;
+            $product->id_winner = Auth::id(); // Update pemenang sementara ke user ini
             $product->save();
         }
 
@@ -100,16 +102,19 @@ class ProductController extends Controller
         return view('my-bids', compact('bids'));
     }
 
-    /**
-     * Display a listing of products won by the authenticated user.
-     */
     public function winProducts(Request $request)
     {
         $status = $request->query('status', 'all');
+        $userId = Auth::id();
 
-        $query = Product::where('id_winner', Auth::id())
-            ->with(['category']);
+        // Ambil produk yang:
+        // 1. Sudah habis waktunya (CLOSE)
+        // 2. Anda tercatat sebagai Pemenang (id_winner)
+        $query = Product::with(['category'])
+            ->where('bid_end_datetime', '<', now())
+            ->where('id_winner', $userId);
 
+        // Terapkan Filter Status (Waiting/Complete)
         if ($status === 'complete') {
             $query->where(function ($q) {
                 $q->whereNotNull('quo_temp')->where('quo_temp', '!=', '')
@@ -125,7 +130,7 @@ class ProductController extends Controller
             });
         }
 
-        $products = $query->orderBy('date_created', 'desc')->get();
+        $products = $query->orderBy('bid_end_datetime', 'desc')->get();
 
         return view('products.win', compact('products', 'status'));
     }
