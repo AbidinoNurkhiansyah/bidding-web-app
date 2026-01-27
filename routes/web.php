@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\QuotationController;
 
 // init validasi untuk halaman yang perlu login
 Route::middleware(['auth', 'verified', 'prevent.back.history'])->group(function () {
@@ -14,6 +15,12 @@ Route::middleware(['auth', 'verified', 'prevent.back.history'])->group(function 
     Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
     Route::get('/win-products', [ProductController::class, 'winProducts'])->name('win-products');
     Route::post('/products/{product}/bid', [ProductController::class, 'storeBid'])->name('products.bid');
+
+    // Quotation Routes
+    Route::get('/quotations', [QuotationController::class, 'index'])->name('quotations.index');
+    Route::get('/quotations/create', [QuotationController::class, 'create'])->name('quotations.create');
+    Route::post('/quotations', [QuotationController::class, 'store'])->name('quotations.store');
+    Route::delete('/quotations/{quotation}', [QuotationController::class, 'destroy'])->name('quotations.destroy');
 });
 
 // init validasi untuk halaman yang perlu login tanpa verifikasi

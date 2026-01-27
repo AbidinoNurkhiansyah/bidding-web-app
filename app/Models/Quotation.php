@@ -13,11 +13,11 @@ class Quotation extends Model
     const UPDATED_AT = null;
 
     protected $fillable = [
-        'user_id',
+        'Id_user',
         'rev',
         'quotation_no',
-        'status',
         'u_files',
+        'status',
         'po_no',
         'delivery',
         'remark',
@@ -32,5 +32,13 @@ class Quotation extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'Id_user');
+    }
+
+    public function products()
+    {
+        // Based on the legacy code, products are linked to quotations by having
+        // quotation_no = quotation.u_files OR quo_temp = quotation.quotation_no
+        // This is a loose relationship, but let's define it.
+        return $this->hasMany(Product::class, 'quotation_no', 'u_files');
     }
 }
