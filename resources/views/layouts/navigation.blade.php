@@ -2,11 +2,13 @@
     @php
     $unbiddenCount = 0;
     if(Auth::check() && !Auth::user()->isAdmin()) {
-    $unbiddenCount = \App\Models\Product::where('bid_end_datetime', '>', now())
+    $unbiddenCount = \Illuminate\Support\Facades\Cache::remember('unbidden_count_' . Auth::id(), 60, function() {
+    return \App\Models\Product::where('bid_end_datetime', '>', now())
     ->whereDoesntHave('bids', function($query){
     $query->where('user_id', Auth::id());
     })
     ->count();
+    });
     }
     @endphp
     <!-- Primary Navigation Menu -->

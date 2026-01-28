@@ -22,7 +22,7 @@ class QuotationController extends Controller
             ->where(function ($q) {
                 $q->whereNull('quo_temp')->orWhere('quo_temp', '');
             })
-            ->where('status', 'OK')
+            ->whereIn('status', ['OK', 'NEW'])
             ->count();
 
         // Special handling for legacy admin IDs that view all quotations
@@ -50,7 +50,7 @@ class QuotationController extends Controller
             ->where(function ($q) {
                 $q->whereNull('quotation_no')->orWhere('quotation_no', '');
             })
-            ->where('status', 'OK')
+            ->whereIn('status', ['OK', 'NEW'])
             ->get();
 
         return view('quotations.index', compact('quotations', 'viewType', 'pendingCount', 'products'));
