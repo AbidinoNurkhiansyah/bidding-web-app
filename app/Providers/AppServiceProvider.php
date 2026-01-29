@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        \Illuminate\Support\Facades\Auth::provider('md5', function ($app, array $config) {
+            return new \App\Auth\Md5UserProvider($app['hash'], $config['model']);
+        });
     }
 }
