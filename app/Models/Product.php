@@ -79,4 +79,9 @@ class Product extends Model
     {
         return $this->belongsTo(User::class, 'id_winner');
     }
+
+    public function quotation()
+    {
+        return $this->belongsTo(Quotation::class, 'quotation_no', 'u_files');
+    }
 }

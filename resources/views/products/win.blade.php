@@ -1,23 +1,23 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col md:flex-row justify-between items-center gap-10 md:gap-16 py-3">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4 md:gap-16">
             <h2 class="font-bold text-xl text-gray-900 leading-tight tracking-tight">
                 {{ __('Win Products') }}
             </h2>
 
             <!-- Filters -->
             <div class="w-full md:w-auto flex justify-center">
-                <div class="inline-flex bg-white border border-gray-200 rounded-2xl p-1.5 shadow-md">
+                <div class="inline-flex bg-white border border-gray-200 rounded-xl p-1 shadow-md">
                     <a href="{{ route('win-products', ['status' => 'all']) }}"
-                        class="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-300 {{ $status === 'all' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 scale-105' : 'text-gray-400 hover:text-gray-700 hover:bg-gray-50' }}">
+                        class="px-5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all duration-300 {{ $status === 'all' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 scale-105' : 'text-gray-400 hover:text-gray-700 hover:bg-gray-50' }}">
                         All
                     </a>
                     <a href="{{ route('win-products', ['status' => 'waiting']) }}"
-                        class="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-300 {{ $status === 'waiting' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 scale-105' : 'text-gray-400 hover:text-gray-700 hover:bg-gray-50' }}">
+                        class="px-5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all duration-300 {{ $status === 'waiting' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 scale-105' : 'text-gray-400 hover:text-gray-700 hover:bg-gray-50' }}">
                         Waiting
                     </a>
                     <a href="{{ route('win-products', ['status' => 'complete']) }}"
-                        class="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-300 {{ $status === 'complete' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 scale-105' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50' }}">
+                        class="px-5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all duration-300 {{ $status === 'complete' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 scale-105' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50' }}">
                         Complete
                     </a>
                 </div>
@@ -25,8 +25,8 @@
         </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-full mx-auto sm:px-6 lg:px-8">
+    <div class="py-6">
+        <div class="max-w-full mx-auto sm:px-6 lg:px-4">
             <div class="bg-white overflow-hidden shadow-xl sm:rounded-xl border border-gray-200">
                 <div class="p-0">
                     <div class="overflow-x-auto">
@@ -55,17 +55,19 @@
                                     <td class="px-6 py-5">
                                         <div class="flex flex-col items-center gap-1.5">
                                             <div class="flex items-center gap-2">
-                                                <span class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[12px] font-bold">ID: {{ $product->id }}</span>
+                                                <!-- <span class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[12px] font-bold">ID: {{ $product->id }}</span> -->
                                                 <span class="px-2 py-0.5 bg-blue-50 text-blue-600 rounded text-[12px] font-bold">QTY: {{ $product->qty }}</span>
                                             </div>
                                             <div class="text-[10px] font-medium text-gray-400">
-                                                Quo Temp: <span class="text-gray-600">{{ $product->quo_temp ?: '-' }}</span>
+                                                Quo Temp:
+                                                @if($product->quotation_no)
+                                                <a href="{{ asset('quotation/' . $product->quotation_no) }}" target="_blank" class="text-blue-600 hover:underline font-bold transition-colors">
+                                                    {{ $product->quo_temp }}
+                                                </a>
+                                                @else
+                                                <span class="text-gray-600">{{ $product->quo_temp ?: '-' }}</span>
+                                                @endif
                                             </div>
-                                            @if($product->quotation_no)
-                                            <div class="text-[10px] font-medium text-gray-400">
-                                                Quo No: <span class="text-gray-600">{{ $product->quotation_no }}</span>
-                                            </div>
-                                            @endif
                                         </div>
                                     </td>
                                     <td class="px-6 py-5 text-center">
@@ -83,7 +85,7 @@
                                     </td>
                                     <td class="px-6 py-5 text-center">
                                         @php
-                                        $isComplete = ($product->quo_temp && $product->quo_temp != '') || ($product->quotation_no && $product->quotation_no != '');
+                                        $isComplete = $product->quotation;
                                         $statusLabel = $isComplete ? 'complete' : 'waiting';
                                         $statusColor = $isComplete ? 'bg-green-100 text-green-700 border-green-200' : 'bg-amber-100 text-amber-700 border-amber-200';
                                         @endphp

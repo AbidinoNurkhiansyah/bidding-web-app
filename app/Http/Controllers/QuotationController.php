@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class QuotationController extends Controller
 {
@@ -16,12 +17,9 @@ class QuotationController extends Controller
         $viewType = $request->query('filter', 'open');
         $userId = Auth::id();
 
-        // Count pending products (won but no quotation)
         $pendingCount = Product::where('id_winner', $userId)
             ->where('bid_end_datetime', '<', now())
-            ->where(function ($q) {
-                $q->whereNull('quo_temp')->orWhere('quo_temp', '');
-            })
+            ->whereDoesntHave('quotation')
             ->whereIn('status', ['OK', 'NEW'])
             ->count();
 
@@ -43,13 +41,11 @@ class QuotationController extends Controller
             $query->whereRaw('UPPER(status) = ?', ['CLOSED']);
         }
 
-        $quotations = $query->orderBy('date_created', 'desc')->get();
+        $quotations = $query->with(['products', 'user'])->orderBy('date_created', 'desc')->get();
 
         // Get products won by user that need a quotation (for the modal)
         $products = Product::where('id_winner', $userId)
-            ->where(function ($q) {
-                $q->whereNull('quotation_no')->orWhere('quotation_no', '');
-            })
+            ->whereDoesntHave('quotation')
             ->whereIn('status', ['OK', 'NEW'])
             ->get();
 
@@ -67,9 +63,9 @@ class QuotationController extends Controller
         $userId = Auth::id();
         $file = $request->file('myfile');
 
-        // Clean filename like the legacy code
-        $originalName = $file->getClientOriginalName();
-        $fileName = str_replace(' ', '', $originalName);
+        // Generate random unique filename
+        $extension = $file->getClientOriginalExtension();
+        $fileName = 'QUO-' . time() . '-' . \Illuminate\Support\Str::random(10) . '.' . $extension;
 
         // Store file in public/quotation
         $file->move(public_path('quotation'), $fileName);
@@ -92,7 +88,71 @@ class QuotationController extends Controller
                 ]);
         });
 
+        // Clear navigation cache for the user
+        Cache::forget('waiting_quotation_count_' . $userId);
+
         return redirect()->route('quotations.index')->with('success', 'Quotation uploaded successfully.');
+    }
+
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'quotation_no' => 'required|string',
+            'product_ids' => 'required|array',
+            'myfile' => 'nullable|file|mimes:pdf|max:10240',
+        ]);
+
+        $quotation = Quotation::findOrFail($id);
+
+        if ($quotation->Id_user != Auth::id()) {
+            abort(403);
+        }
+
+        $userId = Auth::id();
+        $oldFileName = $quotation->u_files;
+        $fileName = $oldFileName;
+
+        if ($request->hasFile('myfile')) {
+            $file = $request->file('myfile');
+            // Delete old file if exists
+            $oldPath = public_path('quotation/' . $oldFileName);
+            if ($oldFileName && file_exists($oldPath)) {
+                unlink($oldPath);
+            }
+
+            // Generate random unique filename
+            $extension = $file->getClientOriginalExtension();
+            $fileName = 'QUO-' . time() . '-' . \Illuminate\Support\Str::random(10) . '.' . $extension;
+            $file->move(public_path('quotation'), $fileName);
+        }
+
+        DB::transaction(function () use ($request, $quotation, $fileName, $oldFileName) {
+            // 1. Unlink Old Products using the OLD filename
+            if ($oldFileName) {
+                Product::where('quotation_no', $oldFileName)
+                    ->update([
+                        'quotation_no' => '',
+                        'quo_temp' => '',
+                    ]);
+            }
+
+            // 2. Update Quotation record
+            $quotation->update([
+                'quotation_no' => $request->quotation_no,
+                'u_files' => $fileName,
+            ]);
+
+            // 3. Link New Products
+            Product::whereIn('id', $request->product_ids)
+                ->update([
+                    'quotation_no' => $fileName,
+                    'quo_temp' => $request->quotation_no,
+                ]);
+        });
+
+        Cache::forget('waiting_quotation_count_' . $userId);
+
+        return redirect()->route('quotations.index')->with('success', 'Quotation updated successfully.');
     }
 
     public function destroy(Quotation $quotation)
@@ -115,11 +175,14 @@ class QuotationController extends Controller
         // Reset product fields linked to this quotation file
         Product::where('quotation_no', $quotation->u_files)
             ->update([
-                'quotation_no' => null,
-                'quo_temp' => null,
+                'quotation_no' => '',
+                'quo_temp' => '',
             ]);
 
         $quotation->delete();
+
+        // Clear navigation cache for the user
+        Cache::forget('waiting_quotation_count_' . Auth::id());
 
         return redirect()->route('quotations.index')->with('success', 'Quotation deleted successfully.');
     }
