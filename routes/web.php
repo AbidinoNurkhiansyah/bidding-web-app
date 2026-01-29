@@ -18,8 +18,9 @@ Route::middleware(['auth', 'verified', 'prevent.back.history'])->group(function 
 
     // Quotation Routes
     Route::get('/quotations', [QuotationController::class, 'index'])->name('quotations.index');
-    Route::get('/quotations/create', [QuotationController::class, 'create'])->name('quotations.create');
+    
     Route::post('/quotations', [QuotationController::class, 'store'])->name('quotations.store');
+    Route::patch('/quotations/{quotation}', [QuotationController::class, 'update'])->name('quotations.update');
     Route::delete('/quotations/{quotation}', [QuotationController::class, 'destroy'])->name('quotations.destroy');
 });
 
