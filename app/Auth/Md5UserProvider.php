@@ -7,6 +7,20 @@ use Illuminate\Contracts\Auth\Authenticatable;
 
 class Md5UserProvider extends EloquentUserProvider
 {
+
+    /**
+     * Prevent automatic rehashing of passwords.
+     *
+     * @param  \Illuminate\Contracts\Auth\Authenticatable  $user
+     * @param  array  $credentials
+     * @param  bool  $force
+     * @return void
+     */
+    public function rehashPasswordIfRequired(Authenticatable $user, array $credentials, bool $force = false)
+    {
+        // Do nothing to prevent MD5 from being rehashed to Bcrypt (60 chars)
+    }
+
     /**
      * Validate a user against the given credentials.
      *

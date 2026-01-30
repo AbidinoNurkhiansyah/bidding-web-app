@@ -67,7 +67,6 @@ class User extends Authenticatable
         return [
             'date_created' => 'datetime',
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
         ];
     }
 }
