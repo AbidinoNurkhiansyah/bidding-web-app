@@ -6,7 +6,7 @@
             </h2>
 
             <!-- Filters -->
-            <div class="w-full md:w-auto flex justify-center">
+            <div class="w-full md:w-auto flex justify-center gap-4">
                 <div class="inline-flex bg-white border border-gray-200 rounded-xl p-1 shadow-md">
                     <a href="{{ route('win-products', ['status' => 'all']) }}"
                         class="px-5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all duration-300 {{ $status === 'all' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 scale-105' : 'text-gray-400 hover:text-gray-700 hover:bg-gray-50' }}">
@@ -21,6 +21,13 @@
                         Complete
                     </a>
                 </div>
+
+                <button id="exportExcelBtn" style="background-color: #10b981;" class="inline-flex items-center px-4 py-2 border border-transparent rounded-xl font-bold text-xs text-white tracking-widest hover:opacity-90 active:scale-95 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition all duration-150 shadow-md shadow-green-100">
+                    <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Export
+                </button>
             </div>
         </div>
     </x-slot>
@@ -28,9 +35,9 @@
     <div class="py-6">
         <div class="max-w-full mx-auto sm:px-6 lg:px-4">
             <div class="bg-white overflow-hidden shadow-xl sm:rounded-xl border border-gray-200">
-                <div class="p-0">
+                <div class="p-4">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-sm text-left border-collapse">
+                        <table id="winProductsTable" class="w-full text-sm text-left border-collapse">
                             <thead>
                                 <tr class="bg-gray-50 border-b border-gray-100 text-gray-600 uppercase text-[11px] tracking-wider">
                                     <th class="px-6 py-4 font-bold text-center w-16">No</th>
@@ -38,6 +45,14 @@
                                     <th class="px-6 py-4 font-bold text-center">Product Details</th>
                                     <th class="px-6 py-4 font-bold text-center">Info</th>
                                     <th class="px-6 py-4 font-bold text-center">Status</th>
+                                    <!-- Columns for Excel Export (Hidden via DataTables) -->
+                                    <th>Product Name</th>
+                                    <th>Category</th>
+                                    <th>QTY</th>
+                                    <th>Quotation No</th>
+                                    <th>Unit Price</th>
+                                    <th>Total Amount</th>
+                                    <th>Status</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
@@ -59,13 +74,13 @@
                                                 <span class="px-2 py-0.5 bg-blue-50 text-blue-600 rounded text-[12px] font-bold">QTY: {{ $product->qty }}</span>
                                             </div>
                                             <div class="text-[10px] font-medium text-gray-400">
-                                                Quo Temp:
+                                                Quotation No:
                                                 @if($product->quotation_no)
                                                 <a href="{{ asset('quotation/' . $product->quotation_no) }}" target="_blank" class="text-blue-600 hover:underline font-bold transition-colors">
-                                                    {{ $product->quo_temp }}
+                                                    {{ $product->quotation_no }}
                                                 </a>
                                                 @else
-                                                <span class="text-gray-600">{{ $product->quo_temp ?: '-' }}</span>
+                                                <span class="text-gray-600">{{ $product->quotation_no ?: '-' }}</span>
                                                 @endif
                                             </div>
                                         </div>
@@ -93,6 +108,14 @@
                                             {{ $statusLabel }}
                                         </span>
                                     </td>
+                                    <!-- Columns for Excel (Hidden via DataTables) -->
+                                    <td>{{ $product->name }}</td>
+                                    <td>{{ $product->description ?? '-' }}</td>
+                                    <td>{{ $product->qty }}</td>
+                                    <td>{{ $product->quo_temp ?: '-' }}</td>
+                                    <td>{{ $product->start_bid }}</td>
+                                    <td>{{ $product->start_bid * ($product->qty ?: 1) }}</td>
+                                    <td>{{ strtoupper($statusLabel) }}</td>
                                 </tr>
                                 @empty
                                 <tr>
@@ -116,4 +139,84 @@
             </div>
         </div>
     </div>
+    @push('styles')
+    <link rel="stylesheet" href="{{ asset('vendor/datatables/css/dataTables.tailwindcss.css') }}">
+    <style>
+        .dataTables_wrapper .dataTables_length select {
+            border-radius: 0.5rem;
+            border-color: #e5e7eb;
+            padding-right: 2.5rem;
+        }
+
+        .dataTables_wrapper .dataTables_filter input {
+            border-radius: 0.5rem;
+            border-color: #e5e7eb;
+            padding-left: 1rem;
+        }
+    </style>
+    @endpush
+
+    @push('scripts')
+    <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/js/dataTables.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/js/dataTables.tailwindcss.js') }}"></script>
+
+    <!-- DataTables Export Extensions (Local) -->
+    <script src="{{ asset('vendor/datatables/jszip.min.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/buttons/js/dataTables.buttons.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/buttons/js/buttons.html5.min.js') }}"></script>
+
+    <script>
+        (function($) {
+            $(document).ready(function() {
+                const table = $('#winProductsTable').DataTable({
+                    responsive: true,
+                    pageLength: 25,
+                    language: {
+                        search: "",
+                        searchPlaceholder: "Search products...",
+                        lengthMenu: "show _MENU_",
+                        info: "Page _PAGE_ of _PAGES_ (_TOTAL_ data)",
+                    },
+                    dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"lf>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
+                    buttons: [{
+                        extend: 'excelHtml5',
+                        title: 'Win Product List',
+                        exportOptions: {
+                            columns: [0, 5, 6, 7, 8, 9, 10, 11], // No, Name, Category, QTY, Quo, Unit, Total, Status
+                            format: {
+                                body: function(data, row, column, node) {
+                                    // Strip HTML tags and clean whitespace
+                                    let text = node.innerText || node.textContent;
+                                    return text.replace(/\s+/g, ' ').trim();
+                                }
+                            }
+                        },
+                        customize: function(xlsx) {
+                            var sheet = xlsx.xl.worksheets['sheet1.xml'];
+                            $('row c', sheet).attr('s', '51');
+                        }
+                    }],
+                    columnDefs: [{
+                            targets: [5, 6, 7, 8, 9, 10, 11],
+                            visible: false
+                        },
+                        {
+                            className: "dt-head-center",
+                            targets: "_all"
+                        }
+                    ],
+                    initComplete: function() {
+                        $('.dataTables_filter input').addClass('form-input block w-full sm:w-64 rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 px-3 shadow-sm');
+                        $('.dataTables_length select').addClass('form-select rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 pl-3 pr-10 shadow-sm');
+                    }
+                });
+
+                $('#exportExcelBtn').on('click', function() {
+                    table.button('.buttons-excel').trigger();
+                });
+            });
+        })(jQuery);
+    </script>
+    @endpush
 </x-app-layout>
