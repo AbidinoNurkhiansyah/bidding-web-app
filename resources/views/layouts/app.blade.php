@@ -8,12 +8,24 @@
 
     <title>{{ config('app.name', 'Laravel') }}</title>
 
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+    </style>
+
     <!-- Manual Asset Loading (Local/Production) -->
     @php
-    $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true);
+    $manifestPath = public_path('build/manifest.json');
+    $manifest = file_exists($manifestPath) ? json_decode(file_get_contents($manifestPath), true) : null;
     @endphp
+    @if($manifest)
     <link rel="stylesheet" href="{{ asset('build/' . $manifest['resources/css/app.css']['file']) }}">
     <script src="{{ asset('build/' . $manifest['resources/js/app.js']['file']) }}" defer></script>
+    @else
+    <!-- Fallback atau tampilkan error yang lebih sopan -->
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @endif
     @if(isset($manifest['resources/js/app.js']['css']))
     @foreach($manifest['resources/js/app.js']['css'] as $cssFile)
     <link rel="stylesheet" href="{{ asset('build/' . $cssFile) }}">

@@ -49,7 +49,7 @@ $maxWidth = [
     x-show="show"
     class="fixed inset-0 overflow-y-auto px-4 z-50"
     :class="{ 'flex items-center justify-center': @js($centered), 'py-6 sm:px-0': !@js($centered) }"
-    :style="show ? 'display: block' : 'display: none'">
+    x-cloak>
     <div
         x-show="show"
         class="fixed inset-0 transform transition-all"
