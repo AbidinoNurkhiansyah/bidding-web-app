@@ -21,6 +21,13 @@
                     </a>
                 </div>
 
+                <button id="exportExcelBtn" style="background-color: #10b981;" class="inline-flex items-center px-4 py-2 border border-transparent rounded-xl font-bold text-xs text-white tracking-widest hover:opacity-90 active:scale-95 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition all duration-150 shadow-md shadow-green-100">
+                    <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Export
+                </button>
+
                 @if($pendingCount > 0)
                 <button x-data="" x-on:click.prevent="$dispatch('open-modal', 'upload-quotation')" class="inline-flex items-center px-3 py-1.5 bg-blue-600 border border-transparent rounded-lg font-bold text-[10px] text-white tracking-widest hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-md shadow-blue-200">
                     <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -56,8 +63,8 @@
 
             <div class="bg-white overflow-hidden shadow-xl sm:rounded-xl border border-gray-200">
                 <div class="p-0">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-sm text-left border-collapse">
+                    <div class="overflow-x-auto p-4">
+                        <table id="quotationsTable" class="w-full text-sm text-left border-collapse">
                             <thead>
                                 <tr class="bg-gray-50 border-b border-gray-100 text-gray-600 uppercase text-[11px] tracking-wider">
                                     <th class="px-6 py-4 font-bold text-center w-32">Date</th>
@@ -69,7 +76,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
-                                @forelse($quotations as $quo)
+                                @foreach($quotations as $quo)
                                 <tr class="hover:bg-gray-50 transition-colors">
                                     <td class="px-6 py-4 text-center font-medium text-gray-400">
                                         {{ $quo->date_created->format('d-M-y') }}
@@ -82,9 +89,8 @@
                                     <td class="px-6 py-4 text-center">
                                         <div class="flex flex-col">
                                             <a href="{{ asset('quotation/' . $quo->u_files) }}" target="_blank" class="font-bold text-blue-600 hover:text-blue-800 hover:underline">
-                                                {{ $quo->u_files }}
+                                                {{ $quo->quotation_no }}
                                             </a>
-                                            <span class="text-[10px] text-gray-400 font-bold uppercase tracking-tighter">ID: {{ $quo->quotation_no }}</span>
                                         </div>
                                     </td>
                                     <td class="px-6 py-4 text-center">
@@ -139,21 +145,7 @@
                                         @endif
                                     </td>
                                 </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="5" class="px-6 py-20 text-center">
-                                        <div class="flex flex-col items-center justify-center">
-                                            <div class="p-4 bg-gray-50 rounded-full mb-4">
-                                                <svg class="h-12 w-12 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                                </svg>
-                                            </div>
-                                            <h3 class="text-lg font-bold text-gray-900">No Quotations Found</h3>
-                                            <p class="text-gray-500 mt-1">You haven't uploaded any documents in this category yet.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                                @endforelse
+                                @endforeach
                             </tbody>
                         </table>
                     </div>
@@ -332,4 +324,78 @@
             </form>
         </div>
     </x-modal>
+    @push('styles')
+    <link rel="stylesheet" href="{{ asset('vendor/datatables/css/dataTables.tailwindcss.css') }}">
+    <style>
+        .dataTables_wrapper .dataTables_length select {
+            border-radius: 0.5rem;
+            border-color: #e5e7eb;
+            padding-right: 2.5rem;
+        }
+
+        .dataTables_wrapper .dataTables_filter input {
+            border-radius: 0.5rem;
+            border-color: #e5e7eb;
+            padding-left: 1rem;
+        }
+    </style>
+    @endpush
+
+    @push('scripts')
+    <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/js/dataTables.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/js/dataTables.tailwindcss.js') }}"></script>
+
+    <!-- DataTables Export Extensions (Local) -->
+    <script src="{{ asset('vendor/datatables/jszip.min.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/buttons/js/dataTables.buttons.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/buttons/js/buttons.html5.min.js') }}"></script>
+
+    <script>
+        (function($) {
+            $(document).ready(function() {
+                const table = $('#quotationsTable').DataTable({
+                    rows: ":not(.no-data)",
+                    responsive: true,
+                    pageLength: 25,
+                    language: {
+                        search: "",
+                        searchPlaceholder: "Search quotations...",
+                        lengthMenu: "show _MENU_",
+                        info: "Page _PAGE_ of _PAGES_ (_TOTAL_ data)",
+                        zeroRecords: `<div class="flex flex-col items-center justify-center py-10">
+                            <div class="p-4 bg-gray-50 rounded-full mb-4">
+                                <svg class="h-12 w-12 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-gray-900">No Quotations Found</h3>
+                            <p class="text-gray-500 mt-1">You haven't uploaded any documents in this category yet.</p>
+                        </div>`
+                    },
+                    dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"lf>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
+                    buttons: [{
+                        extend: 'excelHtml5',
+                        title: 'Quotation List',
+                        exportOptions: {
+                            columns: [0, 1, 2, 3, 4]
+                        },
+                        customize: function(xlsx) {
+                            var sheet = xlsx.xl.worksheets['sheet1.xml'];
+                            $('row c', sheet).attr('s', '51');
+                        }
+                    }],
+                    initComplete: function() {
+                        $('.dataTables_filter input').addClass('form-input block w-full sm:w-64 rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 px-3 shadow-sm');
+                        $('.dataTables_length select').addClass('form-select rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 pl-3 pr-10 shadow-sm');
+                    }
+                });
+
+                $('#exportExcelBtn').on('click', function() {
+                    table.button('.buttons-excel').trigger();
+                });
+            });
+        })(jQuery);
+    </script>
+    @endpush
 </x-app-layout>

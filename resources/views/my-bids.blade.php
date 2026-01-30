@@ -38,9 +38,19 @@
     <div class="py-4 bg-gray-50 min-h-screen">
         <div class="max-w-full mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-xl sm:rounded-2xl p-5 border border-gray-100">
-                <div class="mb-4">
-                    <h3 class="text-xl font-bold text-gray-800">My Bidding Activities</h3>
-                    <p class="text-xs text-gray-500 mt-1">Monitor the status of the bids you have made.</p>
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800">My Bidding Activities</h3>
+                        <p class="text-xs text-gray-500 mt-1">Monitor the status of the bids you have made.</p>
+                    </div>
+                    <div>
+                        <button id="exportExcelBtn" style="background-color: #10b981;" class="inline-flex items-center px-4 py-2 border border-transparent rounded-xl font-bold text-xs text-white tracking-widest hover:opacity-90 active:scale-95 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition all duration-150 shadow-lg shadow-green-100">
+                            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            Export Excel
+                        </button>
+                    </div>
                 </div>
 
                 <div id="loadingSpinner" class="flex flex-col justify-center items-center py-20">
@@ -55,6 +65,12 @@
                                 <th class="px-4 py-3 font-semibold rounded-tl-lg text-center w-12">No</th>
                                 <th class="px-4 py-3 font-semibold text-center">Product</th>
                                 <th class="px-4 py-3 font-semibold text-center">Your Bid</th>
+                                <!-- Excel Columns (Hidden on Web) -->
+                                <th>Product Name</th>
+                                <th>Category</th>
+                                <th>Your Bid</th>
+                                <th>Status</th>
+                                <!-- Final Web/Excel Column -->
                                 <th class="px-4 py-3 font-semibold text-center">Time Status</th>
                             </tr>
                         </thead>
@@ -75,6 +91,7 @@
                                 <td class="px-4 py-3 text-center text-gray-400 font-medium">
                                     {{ $loop->iteration }}
                                 </td>
+                                <!-- Web Columns -->
                                 <td class="px-4 py-3 text-center">
                                     <div class="font-bold text-gray-800">{{ $product->name }}</div>
                                     <div class="text-xs text-gray-500 mt-1">{{ $product->category->name ?? 'Uncategorized' }}</div>
@@ -82,7 +99,7 @@
                                 <td class="px-4 py-3 text-center">
                                     <span class="font-bold font-mono {{ $isLeading ? 'text-green-600' : 'text-gray-700' }}">
                                         Rp {{ number_format($bid->bid_amount, 0, ',', '.') }}
-                                    </span>
+                                    </span> <br>
                                     @if(!$isExpired)
                                     <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-100">
                                         Bidding
@@ -93,6 +110,12 @@
                                     </span>
                                     @endif
                                 </td>
+                                <!-- Columns for Excel (Hidden via DataTables) -->
+                                <td>{{ $product->name }}</td>
+                                <td>{{ $product->description ?? $product->category->name ?? '-' }}</td>
+                                <td>{{ $bid->bid_amount }}</td>
+                                <td>{{ strtoupper($isExpired ? ($isLeading ? 'Winner' : 'Ended') : 'Bidding') }}</td>
+                                <!-- Final Web/Excel Column -->
                                 <td class="px-4 py-3 text-center">
                                     @if($isExpired)
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">
@@ -119,6 +142,11 @@
     <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
     <script src="{{ asset('vendor/datatables/js/dataTables.js') }}"></script>
     <script src="{{ asset('vendor/datatables/js/dataTables.tailwindcss.js') }}"></script>
+
+    <!-- DataTables Export Extensions (Local) -->
+    <script src="{{ asset('vendor/datatables/jszip.min.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/buttons/js/dataTables.buttons.js') }}"></script>
+    <script src="{{ asset('vendor/datatables/buttons/js/buttons.html5.min.js') }}"></script>
     <script>
         (function($) {
             $(document).ready(function() {
@@ -169,7 +197,7 @@
                 });
 
                 // Initialize DataTable
-                $('#myBidsTable').DataTable({
+                const table = $('#myBidsTable').DataTable({
                     responsive: true,
                     stateSave: true,
                     pageLength: 10,
@@ -193,10 +221,33 @@
                         }
                     },
                     dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"lf>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
-                    columnDefs: [{
-                        className: "dt-head-center",
-                        targets: "_all"
+                    buttons: [{
+                        extend: 'excelHtml5',
+                        title: 'My Bidding Activities',
+                        exportOptions: {
+                            columns: [0, 3, 4, 5, 6, 7], // No, Name, Category, Bid, Status, Time Status (Urut Progresif)
+                            format: {
+                                body: function(data, row, column, node) {
+                                    // Strip HTML tags and clean whitespace
+                                    let text = node.innerText || node.textContent;
+                                    return text.replace(/\s+/g, ' ').trim();
+                                }
+                            }
+                        },
+                        customize: function(xlsx) {
+                            var sheet = xlsx.xl.worksheets['sheet1.xml'];
+                            $('row c', sheet).attr('s', '51');
+                        }
                     }],
+                    columnDefs: [{
+                            targets: [3, 4, 5, 6], // Sembunyikan kolom Excel yang ada di tengah
+                            visible: false
+                        },
+                        {
+                            className: "dt-head-center",
+                            targets: "_all"
+                        }
+                    ],
                     initComplete: function() {
                         // Hide spinner
                         $('#loadingSpinner').addClass('hidden');
@@ -212,6 +263,10 @@
                         // Styling length select
                         $('.dataTables_length select').addClass('form-select rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 pl-3 pr-10 shadow-sm');
                     }
+                });
+
+                $('#exportExcelBtn').on('click', function() {
+                    table.button('.buttons-excel').trigger();
                 });
             });
         })(jQuery);
