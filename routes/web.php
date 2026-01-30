@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
+
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\ProductController;
@@ -18,18 +18,13 @@ Route::middleware(['auth', 'verified', 'prevent.back.history'])->group(function 
 
     // Quotation Routes
     Route::get('/quotations', [QuotationController::class, 'index'])->name('quotations.index');
-    
+
     Route::post('/quotations', [QuotationController::class, 'store'])->name('quotations.store');
     Route::patch('/quotations/{quotation}', [QuotationController::class, 'update'])->name('quotations.update');
     Route::delete('/quotations/{quotation}', [QuotationController::class, 'destroy'])->name('quotations.destroy');
 });
 
-// init validasi untuk halaman yang perlu login tanpa verifikasi
-Route::middleware(['auth', 'prevent.back.history'])->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
+
 
 // init validasi untuk halaman admin
 Route::middleware(['auth', 'admin', 'prevent.back.history'])->prefix('admin')->name('admin.')->group(function () {

@@ -81,12 +81,7 @@
                         <span class="text-sm font-bold text-gray-700">{{ Auth::user()->name }}</span>
                     </div>
 
-                    <!-- Profile Link -->
-                    <div class="flex h-16">
-                        <x-nav-link :href="route('profile.edit')" :active="request()->routeIs('profile.edit')">
-                            {{ __('Profile') }}
-                        </x-nav-link>
-                    </div>
+
 
                     <!-- Logout Control -->
                     <form method="POST" action="{{ route('logout') }}" id="logout-form" class="hidden">
@@ -168,9 +163,7 @@
                 </div>
 
                 <div class="mt-3 space-y-1">
-                    <x-responsive-nav-link :href="route('profile.edit')">
-                        {{ __('Profile') }}
-                    </x-responsive-nav-link>
+
 
                     <!-- Authentication -->
                     <x-responsive-nav-link onclick="event.preventDefault(); confirmLogout();">
