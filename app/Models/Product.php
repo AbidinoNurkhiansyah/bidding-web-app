@@ -12,6 +12,7 @@ class Product extends Model
     const UPDATED_AT = null;
 
     protected $fillable = [
+        'date_created',
         'category_id',
         'name',
         'qty',
