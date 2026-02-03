@@ -100,11 +100,59 @@
                 reverseButtons: true
             }).then((result) => {
                 if (result.isConfirmed) {
-                    document.getElementById('logout-form').submit();
+                    logoutUser();
                 }
             });
         }
+
+        function logoutUser() {
+            const logoutForm = document.getElementById('logout-form');
+            if (logoutForm) {
+                logoutForm.submit();
+            }
+        }
     </script>
+
+    @auth
+    <script>
+        // --- Auto Logout Extension ---
+        (function() {
+            let idleTimer;
+            const idleTimeLimit = 30 * 60 * 1000; // 30 Minutes Inactivity
+
+            function resetIdleTimer() {
+                clearTimeout(idleTimer);
+                idleTimer = setTimeout(triggerAutoLogout, idleTimeLimit);
+            }
+
+            function triggerAutoLogout() {
+                Swal.fire({
+                    title: 'Session Timeout',
+                    text: 'You have been inactive for too long. Logging out for security...',
+                    icon: 'info',
+                    timer: 5000,
+                    showConfirmButton: false,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false
+                }).then(() => {
+                    logoutUser();
+                });
+            }
+
+            // Inactivity Listeners
+            window.onload = resetIdleTimer;
+            document.onmousemove = resetIdleTimer;
+            document.onkeypress = resetIdleTimer;
+            document.onmousedown = resetIdleTimer;
+            document.ontouchstart = resetIdleTimer;
+            document.onclick = resetIdleTimer;
+            document.onscroll = resetIdleTimer;
+
+            // Initial Start
+            resetIdleTimer();
+        })();
+    </script>
+    @endauth
 
     @stack('scripts')
 </body>

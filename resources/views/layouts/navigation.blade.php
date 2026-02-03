@@ -19,16 +19,19 @@
     }
 
     // Count for Win Product (Waiting Quotation)
-    $waitingQuotationCount = 0;
-    if (!$isAdmin) {
-    $waitingQuotationCount = \Illuminate\Support\Facades\Cache::remember('waiting_quotation_count_' . $userId, 60, function() use ($userId) {
-    return \App\Models\Product::where('bid_end_datetime', '<', \Carbon\Carbon::now())
-        ->whereDoesntHave('quotation')
+    $waitingQuotationCount = \Illuminate\Support\Facades\Cache::remember('waiting_quo_count_' . $userId . '_' . ($isAdmin ? 'admin' : 'user'), 30, function() use ($userId, $isAdmin) {
+    $q = \App\Models\Product::where('bid_end_datetime', '<', \Carbon\Carbon::now())
         ->whereNotNull('id_winner')
-        ->where('id_winner', $userId)
-        ->count();
+        ->where(function($sub) {
+        $sub->whereNull('quotation_no')->orWhere('quotation_no', '');
         });
+
+        if (!$isAdmin) {
+        $q->where('id_winner', $userId);
         }
+
+        return $q->count();
+        });
 
         // Count for Quotation (New status for Admin)
         if ($isAdmin) {

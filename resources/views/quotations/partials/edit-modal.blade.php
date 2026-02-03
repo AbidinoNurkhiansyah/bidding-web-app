@@ -54,11 +54,20 @@
                     <div class="grid grid-cols-1 {{ $isAdmin ? 'sm:grid-cols-3' : 'sm:grid-cols-2' }} gap-3 p-4 bg-gray-50 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden">
                         <div class="absolute top-0 left-0 w-1 h-full bg-blue-600"></div>
 
+                        <!-- Quo No -->
                         <div class="col-span-1">
                             <x-input-label for="edit_quotation_no" :value="__('Quo No')" class="text-[9px] font-black uppercase tracking-widest text-blue-600 mb-1" />
                             <x-text-input id="edit_quotation_no" name="quotation_no" type="text" class="block w-full bg-white border-gray-200 h-9 text-[11px] font-bold rounded-lg shadow-none" x-model="quotationNo" required />
                         </div>
 
+                        <!-- Quotation PDF Upload -->
+                        <div class="col-span-1">
+                            <x-input-label for="edit_myfile" :value="__('Quotation PDF')" class="text-[9px] font-black uppercase tracking-widest text-blue-600 mb-1" />
+                            <input id="edit_myfile" name="myfile" type="file" accept=".pdf" class="block w-full text-[10px] text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[9px] file:font-black file:bg-blue-600 file:text-white border border-gray-200 rounded-lg h-9 bg-white" />
+                        </div>
+
+                        @if($isAdmin)
+                        <!-- Status (Admin Only) -->
                         <div class="col-span-1">
                             <x-input-label for="edit_status" :value="__('Status')" class="text-[9px] font-black uppercase tracking-widest text-blue-600 mb-1" />
                             <select id="edit_status" name="status" x-model="status" class="block w-full bg-white border-gray-200 rounded-lg h-9 text-[11px] font-bold shadow-none">
@@ -68,16 +77,16 @@
                                 <option value="CLOSED">CLOSED</option>
                             </select>
                         </div>
-
-                        @if($isAdmin)
-                        <div class="col-span-1">
-                            <x-input-label for="edit_po_no" :value="__('PO No')" class="text-[9px] font-black uppercase tracking-widest text-blue-600 mb-1" />
-                            <div class="flex gap-1.5">
-                                <x-text-input id="edit_po_no" name="po_no" type="text" class="block w-full bg-white border-blue-200 h-9 text-[11px] font-bold rounded-lg shadow-none focus:ring-4 focus:ring-blue-500/10" x-model="poNo" />
-                                <button type="button" @click="generatePO()" class="px-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[8px] font-black uppercase transition-all shadow-sm active:scale-95 shrink-0">RND</button>
-                            </div>
-                        </div>
                         @endif
+                    </div>
+
+                    <!-- Current File Info -->
+                    <div class="flex items-center gap-2 text-[10px] text-blue-700 font-bold px-4 py-2 bg-blue-50/40 rounded-xl border border-blue-100">
+                        <svg class="h-4 w-4 text-blue-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span class="text-blue-400 uppercase tracking-tighter shrink-0">Current File:</span>
+                        <span class="truncate" x-text="currentFile"></span>
                     </div>
 
                     @if(!$isAdmin)
@@ -130,33 +139,27 @@
                     </div>
                     @endif
 
-                    <!-- Section: File Management Area -->
-                    <div class="grid grid-cols-1 {{ $isAdmin ? 'sm:grid-cols-2' : '' }} gap-4">
-                        <!-- Quotation PDF -->
-                        <div class="bg-blue-50/40 p-4 rounded-2xl border border-blue-100 relative overflow-hidden">
-                            <div class="flex items-center gap-2 mb-2">
-                                <div class="w-1 h-1 bg-blue-600 rounded-full"></div>
-                                <h3 class="text-[9px] font-black uppercase tracking-widest text-blue-600">Quotation PDF</h3>
-                            </div>
-                            <input id="edit_myfile" name="myfile" type="file" accept=".pdf" class="block w-full text-[10px] text-gray-500 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[9px] file:font-black file:bg-blue-600 file:text-white border border-dashed border-blue-200 rounded-lg p-1 bg-white mb-2" />
-                            <div class="flex items-center gap-2 text-[9px] text-blue-700 font-bold truncate bg-white/50 p-1.5 rounded-lg border border-blue-50">
-                                <span class="text-blue-400 uppercase tracking-tighter shrink-0">Active:</span>
-                                <span class="truncate" x-text="currentFile"></span>
+                    @if($isAdmin)
+                    <!-- Admin-only: PO Section -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-emerald-50/40 rounded-2xl border border-emerald-100 shadow-sm relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-emerald-600"></div>
+
+                        <!-- PO No -->
+                        <div class="col-span-1">
+                            <x-input-label for="edit_po_no" :value="__('PO No')" class="text-[9px] font-black uppercase tracking-widest text-emerald-600 mb-1" />
+                            <div class="flex gap-1.5">
+                                <x-text-input id="edit_po_no" name="po_no" type="text" class="block w-full bg-white border-emerald-200 h-9 text-[11px] font-bold rounded-lg shadow-none focus:ring-4 focus:ring-emerald-500/10" x-model="poNo" />
+                                <button type="button" @click="generatePO()" class="px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[8px] font-black uppercase transition-all shadow-sm active:scale-95 shrink-0">RND</button>
                             </div>
                         </div>
 
-                        @if($isAdmin)
                         <!-- PO PDF -->
-                        <div class="bg-emerald-50/40 p-4 rounded-2xl border border-emerald-100 relative overflow-hidden">
-                            <div class="flex items-center gap-2 mb-2">
-                                <div class="w-1 h-1 bg-emerald-600 rounded-full"></div>
-                                <h3 class="text-[9px] font-black uppercase tracking-widest text-emerald-600">PO PDF (Opt)</h3>
-                            </div>
-                            <input id="po_file" name="po_file" type="file" accept=".pdf" class="block w-full text-[10px] text-gray-500 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[9px] file:font-black file:bg-emerald-600 file:text-white border border-dashed border-emerald-200 rounded-lg p-1 bg-white" />
-                            <p class="mt-2 text-[8px] text-emerald-600 font-bold italic text-center">Update or add PO document</p>
+                        <div class="col-span-1">
+                            <x-input-label for="po_file" :value="__('PO PDF (Optional)')" class="text-[9px] font-black uppercase tracking-widest text-emerald-600 mb-1" />
+                            <input id="po_file" name="po_file" type="file" accept=".pdf" class="block w-full text-[10px] text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[9px] file:font-black file:bg-emerald-600 file:text-white border border-emerald-200 rounded-lg h-9 bg-white" />
                         </div>
-                        @endif
                     </div>
+                    @endif
                 </div>
 
                 <div class="flex justify-end pt-4 mt-4 border-t border-gray-100 gap-3">
@@ -167,6 +170,7 @@
                         {{ __('Save Changes') }}
                     </x-primary-button>
                 </div>
+            </div>
         </form>
     </div>
 
