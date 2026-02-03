@@ -18,7 +18,7 @@ class ProductController extends Controller
     {
         $products = Product::with(['category', 'bids'])
             ->where('bid_end_datetime', '>', now())
-            ->orderBy('bid_end_datetime', 'desc')
+            ->orderBy('bid_end_datetime', 'asc')
             ->get();
 
         $categories = \App\Models\Category::all();
@@ -140,9 +140,11 @@ class ProductController extends Controller
 
         // Terapkan Filter Status (Waiting/Complete)
         if ($status === 'complete') {
-            $query->whereHas('quotation');
+            $query->whereNotNull('quotation_no')->where('quotation_no', '!=', '');
         } elseif ($status === 'waiting') {
-            $query->whereDoesntHave('quotation');
+            $query->where(function ($q) {
+                $q->whereNull('quotation_no')->orWhere('quotation_no', '');
+            });
         }
 
         $products = $query->orderBy('bid_end_datetime', 'desc')

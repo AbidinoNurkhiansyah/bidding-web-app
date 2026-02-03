@@ -68,13 +68,15 @@
                                 @endif
                                 <th class="px-4 py-3 font-semibold text-center">Product</th>
                                 <th class="px-4 py-3 font-semibold text-center">Your Bid</th>
+                                <th class="px-4 py-3 font-semibold text-center">Bid Date</th>
                                 <!-- Excel Columns (Hidden on Web) -->
                                 <th class="excel-col export-col">Product Name</th>
                                 <th class="excel-col export-col">Category</th>
                                 <th class="excel-col export-col">Bidding Amount</th>
+                                <th class="excel-col export-col">Bid Date</th>
                                 <th class="excel-col export-col">Status</th>
                                 <!-- Final Web/Excel Column -->
-                                <th class="px-4 py-3 font-semibold text-center export-col">Time Status</th>
+                                <th class="px-4 py-3 font-semibold text-center">Time Status</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -118,10 +120,19 @@
                                     </span>
                                     @endif
                                 </td>
+                                <td class="px-4 py-3 text-center">
+                                    <div class="text-xs text-gray-600 font-medium">
+                                        {{ \Carbon\Carbon::parse($bid->date_created)->format('d M Y') }}
+                                    </div>
+                                    <div class="text-[10px] text-gray-400">
+                                        {{ \Carbon\Carbon::parse($bid->date_created)->format('H:i') }}
+                                    </div>
+                                </td>
                                 <!-- Columns for Excel (Hidden via DataTables) -->
                                 <td>{{ $product->name }}</td>
                                 <td>{{ $product->description ?? $product->category->name ?? '-' }}</td>
                                 <td>Rp {{ number_format($bid->bid_amount, 0, ',', '.') }}</td>
+                                <td>{{ \Carbon\Carbon::parse($bid->date_created)->format('d M Y H:i') }}</td>
                                 <td>{{ strtoupper($isExpired ? ($isLeading ? 'Winner' : 'Ended') : 'Bidding') }}</td>
                                 <!-- Final Web/Excel Column -->
                                 <td class="px-4 py-3 text-center">

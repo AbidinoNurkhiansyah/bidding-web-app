@@ -309,7 +309,7 @@
 
                     <!-- Modal Content scrollable area -->
                     <div id="createModalContent" class="bg-gray-50 overflow-y-auto px-4 pb-4 pt-5 sm:p-6 sm:pb-4 flex-1 custom-scrollbar">
-                        @include('products.create_partial')
+                        @include('products.create_partial', ['categories' => $categories])
                     </div>
                 </div>
             </div>
@@ -436,9 +436,10 @@
                             previous: "<"
                         }
                     },
-                    dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"lf>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
+                    dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"l<"hidden"B>f>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
                     buttons: [{
                         extend: 'excelHtml5',
+                        className: 'hidden',
                         title: 'Bidding Product List',
                         filename: function() {
                             var d = new Date();
@@ -447,7 +448,7 @@
                             return 'Bidding Product List - ' + date + '_' + time;
                         },
                         exportOptions: {
-                            columns: ':visible:not(.no-export)',
+                            columns: ':visible:not(.no-export), .export-col',
                             format: {
                                 body: function(data, row, column, node) {
                                     // 1. Strip HTML tags
