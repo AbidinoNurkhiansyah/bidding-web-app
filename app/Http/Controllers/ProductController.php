@@ -21,7 +21,9 @@ class ProductController extends Controller
             ->orderBy('bid_end_datetime', 'desc')
             ->get();
 
-        return view('products.index', compact('products'));
+        $categories = \App\Models\Category::all();
+
+        return view('products.index', compact('products', 'categories'));
     }
 
     /**
@@ -94,14 +96,27 @@ class ProductController extends Controller
      */
     public function myBids()
     {
-        $bids = Bid::where('user_id', Auth::id())
-            ->with(['product' => function ($query) {
-                // Ensure we call the accessor or select necessary fields if needed
-                // But normally 'product' relation is enough.
-                // We might want to compute status expiration here or in view.
-            }])
-            ->orderBy('date_created', 'desc')
-            ->get();
+        $userId = Auth::id();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        if ($user && $user->isAdmin()) {
+            // Admin sees history of all TYPE 2 users (Bidders)
+            $bids = Bid::whereHas('user', function ($q) {
+                $q->where('type', '2');
+            })
+                ->with(['product', 'user']) // Eager load user to display name
+                ->orderBy('date_created', 'desc')
+                ->limit(500)
+                ->get();
+        } else {
+            // Regular user sees only their bids
+            $bids = Bid::where('user_id', $userId)
+                ->with(['product'])
+                ->orderBy('date_created', 'desc')
+                ->limit(500)
+                ->get();
+        }
 
         return view('my-bids', compact('bids'));
     }
@@ -110,13 +125,18 @@ class ProductController extends Controller
     {
         $status = $request->query('status', 'waiting');
         $userId = Auth::id();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
 
-        // Ambil produk yang:
-        // 1. Sudah habis waktunya (CLOSE)
-        // 2. Anda tercatat sebagai Pemenang (id_winner)
-        $query = Product::with(['category', 'quotation'])
+        $query = Product::with(['category', 'quotation', 'winner', 'bids'])
             ->where('bid_end_datetime', '<', now())
-            ->where('id_winner', $userId);
+            ->whereNotNull('id_winner');
+
+        if (!$user || !$user->isAdmin()) {
+            // Regular user: Only their wins
+            $query->where('id_winner', $userId);
+        }
+        // Admin: Sees All wins (no id_winner filter)
 
         // Terapkan Filter Status (Waiting/Complete)
         if ($status === 'complete') {
@@ -125,8 +145,108 @@ class ProductController extends Controller
             $query->whereDoesntHave('quotation');
         }
 
-        $products = $query->orderBy('bid_end_datetime', 'desc')->get();
+        $products = $query->orderBy('bid_end_datetime', 'desc')
+            ->limit(500)
+            ->get();
 
         return view('products.win', compact('products', 'status'));
+    }
+
+    // CRUD Methods for Admin
+    public function create()
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        if (!$user || !$user->isAdmin()) abort(403);
+
+        $categories = \App\Models\Category::all(); // Assuming Category model exists
+        return view('products.create', compact('categories'));
+    }
+
+    public function store(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        if (!$user || !$user->isAdmin()) abort(403);
+
+        $request->validate([
+            'category_id' => 'required',
+            'item_name' => 'required',
+            'item_description' => 'required',
+            'no_id_part_no' => 'required',
+            'bid_start_datetime' => 'required|date',
+            'bid_end_datetime' => 'required|date|after:bid_start_datetime',
+            'start_bid' => 'required|numeric|min:0',
+        ]);
+
+        Product::create([
+            'category_id' => $request->category_id,
+            'name' => $request->item_name,
+            'description' => $request->item_description,
+            'NoIDPartNo' => $request->no_id_part_no,
+            'qty' => $request->qty,
+            'oem' => $request->oem,
+            'date_created' => $request->bid_start_datetime,
+            'bid_end_datetime' => $request->bid_end_datetime,
+            'start_bid' => $request->start_bid,
+            'status' => 'NEW', // Default status for new products
+        ]);
+
+        return redirect()->route('products.index')->with('success', 'Product created successfully');
+    }
+
+    public function edit(Request $request, Product $product)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        if (!$user || !$user->isAdmin()) abort(403);
+
+        $categories = \App\Models\Category::all();
+        if ($request->ajax()) {
+            return view('products.edit_partial', compact('product', 'categories'));
+        }
+
+        return view('products.edit', compact('product', 'categories'));
+    }
+
+    public function update(Request $request, Product $product)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        if (!$user || !$user->isAdmin()) abort(403);
+
+        $request->validate([
+            'category_id' => 'required',
+            'item_name' => 'required',
+            'item_description' => 'required',
+            'no_id_part_no' => 'required',
+            'bid_start_datetime' => 'required|date',
+            'bid_end_datetime' => 'required|date|after:bid_start_datetime',
+            // start_bid logic? Usually kept as is unless corrected
+        ]);
+
+        $product->update([
+            'category_id' => $request->category_id,
+            'name' => $request->item_name,
+            'description' => $request->item_description,
+            'NoIDPartNo' => $request->no_id_part_no,
+            'qty' => $request->qty,
+            'oem' => $request->oem,
+            'date_created' => $request->bid_start_datetime,
+            'bid_end_datetime' => $request->bid_end_datetime,
+            'start_bid' => $request->start_bid,
+        ]);
+
+        return redirect()->route('products.index')->with('success', 'Product updated successfully');
+    }
+
+    public function destroy(Product $product)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        if (!$user || !$user->isAdmin()) abort(403);
+
+        $product->delete();
+        return redirect()->route('products.index')->with('success', 'Product deleted successfully');
     }
 }
