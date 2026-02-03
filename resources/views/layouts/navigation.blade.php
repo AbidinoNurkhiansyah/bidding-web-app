@@ -2,23 +2,44 @@
     @php
     $unbiddenCount = 0;
     $waitingQuotationCount = 0;
-    if(Auth::check() && !Auth::user()->isAdmin()) {
+    $newQuotationCount = 0;
+    if(Auth::check()) {
     $userId = Auth::id();
+    $isAdmin = Auth::user()->isAdmin();
+
+    // Count for Products (New unbidden items for Suppliers)
+    if (!$isAdmin) {
     $unbiddenCount = \Illuminate\Support\Facades\Cache::remember('unbidden_count_' . $userId, 60, function() use ($userId) {
-    return \App\Models\Product::where('bid_end_datetime', '>', now())
+    return \App\Models\Product::where('bid_end_datetime', '>', Carbon\Carbon::now())
     ->whereDoesntHave('bids', function($query) use ($userId){
     $query->where('user_id', $userId);
     })
     ->count();
     });
+    }
 
+    // Count for Win Product (Waiting Quotation)
+    $waitingQuotationCount = 0;
+    if (!$isAdmin) {
     $waitingQuotationCount = \Illuminate\Support\Facades\Cache::remember('waiting_quotation_count_' . $userId, 60, function() use ($userId) {
-    return \App\Models\Product::where('id_winner', $userId)
-    ->where('bid_end_datetime', '<', now())
+    return \App\Models\Product::where('bid_end_datetime', '<', \Carbon\Carbon::now())
         ->whereDoesntHave('quotation')
-        ->whereIn('status', ['OK', 'NEW'])
+        ->whereNotNull('id_winner')
+        ->where('id_winner', $userId)
         ->count();
         });
+        }
+
+        // Count for Quotation (New status for Admin)
+        if ($isAdmin) {
+        $newQuotationCount = \Illuminate\Support\Facades\Cache::remember('new_quotation_count_admin', 60, function() {
+        return \App\Models\Quotation::where('status', 'NEW')
+        ->orderBy('date_created', 'desc')
+        ->limit(500)
+        ->get()
+        ->count();
+        });
+        }
         }
         @endphp
         <!-- Primary Navigation Menu -->
@@ -51,8 +72,8 @@
 
                         <x-nav-link :href="route('win-products')" :active="request()->routeIs('win-products')">
                             {{ __('Win Product') }}
-                            @if(Auth::check() && !Auth::user()->isAdmin() && $waitingQuotationCount > 0)
-                            <span class="ml-2 inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full">
+                            @if(Auth::check() && $waitingQuotationCount > 0)
+                            <span class="ml-2 inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full shadow-sm">
                                 {{ $waitingQuotationCount }}
                             </span>
                             @endif
@@ -134,15 +155,20 @@
 
                 <x-responsive-nav-link :href="route('win-products')" :active="request()->routeIs('win-products')" class="flex justify-between items-center">
                     <span>{{ __('Win Product') }}</span>
-                    @if(Auth::check() && !Auth::user()->isAdmin() && isset($waitingQuotationCount) && $waitingQuotationCount > 0)
+                    @if(Auth::check() && isset($waitingQuotationCount) && $waitingQuotationCount > 0)
                     <span class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                         {{ $waitingQuotationCount }}
                     </span>
                     @endif
                 </x-responsive-nav-link>
 
-                <x-responsive-nav-link :href="route('quotations.index')" :active="request()->routeIs('quotations.*')">
-                    {{ __('Quotation') }}
+                <x-responsive-nav-link :href="route('quotations.index')" :active="request()->routeIs('quotations.*')" class="flex justify-between items-center">
+                    <span>{{ __('Quotation') }}</span>
+                    @if(Auth::check() && Auth::user()->isAdmin() && isset($newQuotationCount) && $newQuotationCount > 0)
+                    <span class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                        {{ $newQuotationCount }}
+                    </span>
+                    @endif
                 </x-responsive-nav-link>
 
                 @auth

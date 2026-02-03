@@ -69,23 +69,6 @@
                 </div>
             </div>
 
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
-                <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Quick Actions</h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <a href="#" class="p-4 rounded-lg bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors border border-gray-200 dark:border-gray-600 group">
-                        <p class="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 transition-colors">Manage Products</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">View and edit bidding products</p>
-                    </a>
-                    <a href="#" class="p-4 rounded-lg bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors border border-gray-200 dark:border-gray-600 group">
-                        <p class="font-medium text-gray-900 dark:text-white group-hover:text-emerald-600 transition-colors">Review Bids</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Monitor active and finished bids</p>
-                    </a>
-                    <a href="#" class="p-4 rounded-lg bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors border border-gray-200 dark:border-gray-600 group">
-                        <p class="font-medium text-gray-900 dark:text-white group-hover:text-purple-600 transition-colors">Manage Users</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Control subscriber access and roles</p>
-                    </a>
-                </div>
-            </div>
         </div>
     </div>
 </x-app-layout>
