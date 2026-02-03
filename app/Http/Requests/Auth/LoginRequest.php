@@ -43,13 +43,26 @@ class LoginRequest extends FormRequest
         $this->ensureIsNotRateLimited();
 
         // if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
-            if (! Auth::attempt($this->only('username', 'password'), $this->boolean('remember'))) {
+        if (! Auth::attempt($this->only('username', 'password'), $this->boolean('remember'))) {
+
+            // MD5 Fallback Check
+            $user = \App\Models\User::where('username', $this->input('username'))->first();
+
+            if ($user) {
+                // Check if password in DB is MD5 (32 chars) and matches
+                if (strlen($user->password) === 32 && $user->password === md5($this->input('password'))) {
+                    Auth::login($user, $this->boolean('remember'));
+
+                    // Kept as MD5 per request
+
+                    RateLimiter::clear($this->throttleKey());
+                    return;
+                }
+            }
+
             RateLimiter::hit($this->throttleKey());
 
             // Custom validation messages
-            // $user = \App\Models\User::where('email', $this->input('email'))->first();
-            $user = \App\Models\User::where('username', $this->input('username'))->first();
-
             if (!$user) {
                 // $message = 'Akun dengan email tersebut tidak ditemukan.';
                 $message = 'Akun dengan username tersebut tidak ditemukan.';
@@ -83,7 +96,7 @@ class LoginRequest extends FormRequest
 
         throw ValidationException::withMessages([
             // 'email' => trans('auth.throttle', [
-                'username' => trans('auth.throttle', [
+            'username' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
