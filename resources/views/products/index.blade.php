@@ -43,6 +43,57 @@
             bottom: 0.5rem;
             opacity: 0.4;
         }
+
+        /* Aggressive vertical compression for modals on mobile */
+        @media (max-width: 1024px) {
+
+            #editModalContent .p-6,
+            #editModalContent .sm\:p-6,
+            #modalContent .p-6,
+            #modalContent .sm\:p-6 {
+                padding: 0.75rem 1rem !important;
+            }
+
+            #editModalContent .space-y-4> :not([hidden])~ :not([hidden]),
+            #modalContent .space-y-4> :not([hidden])~ :not([hidden]) {
+                margin-top: 0.5rem !important;
+            }
+
+            #editModalContent .text-sm,
+            #modalContent .text-sm {
+                font-size: 0.75rem !important;
+            }
+
+            #editModalContent input,
+            #editModalContent select,
+            #editModalContent textarea,
+            #modalContent input,
+            #modalContent select,
+            #modalContent textarea {
+                padding-top: 0.4rem !important;
+                padding-bottom: 0.4rem !important;
+                font-size: 0.8rem !important;
+            }
+
+            #editModalContent h3.text-2xl,
+            #modalContent h3.text-2xl {
+                font-size: 1.1rem !important;
+                line-height: 1.2 !important;
+            }
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
     </style>
     @endpush
 
@@ -57,6 +108,14 @@
                         <p class="text-xs text-gray-500 mt-1">{{ __('Find and win the best offer today.') }}</p>
                     </div>
                     <div class="flex gap-2">
+                        @if(Auth::user()->isAdmin())
+                        <a href="#" onclick="document.getElementById('createProductModal').classList.remove('hidden')" class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-xl font-bold text-xs text-white tracking-widest hover:bg-blue-700 active:bg-blue-900 focus:outline-none focus:border-blue-900 focus:ring ring-blue-300 disabled:opacity-25 transition ease-in-out duration-150 shadow-lg shadow-blue-100">
+                            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Add Product
+                        </a>
+                        @endif
                         <button id="exportExcelBtn" style="background-color: #10b981;" class="inline-flex items-center px-4 py-2 border border-transparent rounded-xl font-bold text-xs text-white tracking-widest hover:opacity-90 active:scale-95 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition all duration-150 shadow-lg shadow-green-100">
                             <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -79,9 +138,7 @@
                                 <th scope="col" class="px-3 py-3 font-semibold">Product Name</th>
                                 <th scope="col" class="px-3 py-3 font-semibold">Qty</th>
                                 <th scope="col" class="px-3 py-3 font-semibold">OEM</th>
-                                @if(Auth::user()->isAdmin())
-                                <th scope="col" class="px-3 py-3 text-right font-semibold">Harga Awal</th>
-                                @endif
+
                                 <th scope="col" class="px-3 py-3 text-right font-semibold">
                                     @if(Auth::user()->isAdmin())
                                     current bid
@@ -91,6 +148,9 @@
                                 </th>
                                 <th scope="col" class="px-3 py-3 text-center font-semibold">end date</th>
 
+                                @if(Auth::user()->isAdmin())
+                                <th scope="col" class="px-3 py-3 text-center font-semibold no-export">Action</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -126,11 +186,7 @@
                                             {{ $product->oem ?? '-' }}
                                         </span>
                                     </td>
-                                    @if(Auth::user()->isAdmin())
-                                    <td class="px-3 py-3 text-right font-mono text-gray-500">
-                                        {{ number_format($product->start_bid, 0, ',', '.') }}
-                                    </td>
-                                    @endif
+
                                     <td class="px-3 py-3 text-right">
                                         <span class="font-bold font-mono text-slate-700">
                                             {{ number_format($displayPrice, 0, ',', '.') }}
@@ -143,11 +199,42 @@
                                         </span>
                                         @else
                                         <div class="flex flex-col items-center">
-                                            <span class="text-[10px] font-semibold {{ $isEndingSoon ? 'text-amber-600' : 'text-emerald-600' }}">
-                                                {{ (int)now()->diffInDays($bidEnd) }} days
-                                            </span>
+                                            @php
+                                            $diffInHours = now()->diffInHours($bidEnd);
+                                            @endphp
+
+                                            @if($diffInHours < 24)
+                                                <span class="text-[10px] font-semibold text-rose-600 animate-pulse">
+                                                {{ $bidEnd->diff(now())->format('%Hh %Im') }}
+                                                </span>
+                                                @else
+                                                <span class="text-[10px] font-semibold text-emerald-600">
+                                                    {{ (int)now()->diffInDays($bidEnd) }} days
+                                                </span>
+                                                @endif
                                         </div>
                                         @endif
+                                    </td>
+                                    @if(Auth::user()->isAdmin())
+                                    <td class="px-3 py-3 text-center">
+                                        <div class="flex items-center justify-center gap-2">
+                                            <a href="#" data-url="{{ route('products.edit', $product) }}" class="edit-product-btn p-1 text-blue-600 hover:text-blue-800 transition-colors" title="Edit">
+                                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                            </a>
+                                            <form action="{{ route('products.destroy', $product) }}" method="POST" class="inline delete-form">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="button" class="delete-btn p-1 text-red-600 hover:text-red-800 transition-colors" title="Delete">
+                                                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    </svg>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                    @endif
                                     </td>
 
                                 </tr>
@@ -157,16 +244,83 @@
                 </div>
             </div>
             @include('products.modal_partial')
+
         </div>
     </div>
+
+
+    <!-- Edit Product Modal -->
+    <div id="editProductModal" class="fixed inset-0 z-[9999] hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <!-- Background backdrop -->
+        <div class="fixed inset-0 bg-gray-900 bg-opacity-75 transition-opacity" aria-hidden="true" id="editModalBackdrop"></div>
+
+        <div class="flex min-h-screen items-center justify-center p-2 sm:p-4 text-center">
+            <div class="relative transform transition-all w-full max-w-full sm:max-w-7xl flex flex-col max-h-[95vh] z-10">
+                <div class="relative flex flex-col overflow-hidden rounded-2xl bg-white text-left shadow-2xl w-full h-full">
+
+                    <!-- Close Button -->
+                    <div class="absolute right-4 top-4 z-20">
+                        <button type="button" onclick="document.getElementById('editProductModal').classList.add('hidden')" class="rounded-full bg-white p-2 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 shadow-sm border border-gray-100 transition-all">
+                            <span class="sr-only">Close</span>
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Modal Content scrollable area -->
+                    <div id="editModalContent" class="bg-gray-50 overflow-y-auto px-4 pb-4 pt-5 sm:p-6 sm:pb-4 flex-1 custom-scrollbar">
+                        <!-- AJAX content -->
+                        <div class="flex flex-col justify-center items-center h-full py-20">
+                            <div class="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-blue-600 mb-4"></div>
+                            <p class="text-xs text-gray-400 uppercase font-bold tracking-widest">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-    </div>
+
+    <!-- Create Product Modal -->
+    <div id="createProductModal" class="fixed inset-0 z-[9999] hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <!-- Background backdrop -->
+        <div class="fixed inset-0 bg-gray-900 bg-opacity-75 transition-opacity" aria-hidden="true" id="createModalBackdrop"></div>
+
+        <div class="flex min-h-screen items-center justify-center p-2 sm:p-4 text-center">
+            <div class="relative transform transition-all w-full max-w-full sm:max-w-7xl flex flex-col max-h-[95vh] z-10">
+                <div class="relative flex flex-col overflow-hidden rounded-2xl bg-white text-left shadow-2xl w-full h-full">
+
+                    <!-- Close Button -->
+                    <div class="absolute right-4 top-4 z-20">
+                        <button type="button" onclick="document.getElementById('createProductModal').classList.add('hidden')" class="rounded-full bg-white p-2 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 shadow-sm border border-gray-100 transition-all">
+                            <span class="sr-only">Close</span>
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Header -->
+                    <div class="bg-white px-4 py-4 sm:px-6 border-b border-gray-100 flex items-center justify-between">
+                        <h3 class="text-xl font-bold leading-6 text-gray-900" id="modal-title">
+                            Create New Product
+                        </h3>
+                    </div>
+
+                    <!-- Modal Content scrollable area -->
+                    <div id="createModalContent" class="bg-gray-50 overflow-y-auto px-4 pb-4 pt-5 sm:p-6 sm:pb-4 flex-1 custom-scrollbar">
+                        @include('products.create_partial')
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     @push('scripts')
     <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
     <script src="{{ asset('vendor/datatables/js/dataTables.js') }}"></script>
     <script src="{{ asset('vendor/datatables/js/dataTables.tailwindcss.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- DataTables Export Extensions (Local) -->
     <script src="{{ asset('vendor/datatables/jszip.min.js') }}"></script>
@@ -190,6 +344,10 @@
 
                 // Clickable Row Handler (Modified for Modal)
                 $(document).on('click', ".clickable-row", function(e) {
+                    // Prevent modal opening if clicking on Action buttons or links
+                    if ($(e.target).closest('a, button').length) {
+                        return;
+                    }
                     e.preventDefault(); // Prevent default if it was a link
                     let url = $(this).data("href");
 
@@ -217,9 +375,41 @@
                 $('#closeModalBtn, #modalBackdrop').on('click', closeModal);
 
                 // Esc key handler
+                // Close Button Handler
+                $('#editModalBackdrop').on('click', function() {
+                    $('#editProductModal').addClass('hidden');
+                });
+                $('#createModalBackdrop').on('click', function() {
+                    $('#createProductModal').addClass('hidden');
+                });
+
+                // Edit Button Handler
+                $(document).on('click', '.edit-product-btn', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation(); // Stop row click event
+
+                    const url = $(this).data('url');
+                    const modal = $('#editProductModal');
+                    const content = $('#editModalContent');
+
+                    // Show Loading
+                    content.html(modalSpinner.replace('Loading product details...', 'Loading edit form...'));
+                    modal.removeClass('hidden');
+
+                    // Fetch Form
+                    $.get(url, function(data) {
+                        content.html(data);
+                    }).fail(function() {
+                        content.html('<p class="text-center text-red-500 py-10">Failed to load form.</p>');
+                    });
+                });
+
+                // Esc key handler
                 $(document).on('keydown', function(e) {
-                    if (e.key === "Escape" && !modal.hasClass('hidden')) {
-                        closeModal();
+                    if (e.key === "Escape") {
+                        if (!modal.hasClass('hidden')) closeModal();
+                        if (!$('#editProductModal').hasClass('hidden')) $('#editProductModal').addClass('hidden');
+                        if (!$('#createProductModal').hasClass('hidden')) $('#createProductModal').addClass('hidden');
                     }
                 });
 
@@ -250,8 +440,30 @@
                     buttons: [{
                         extend: 'excelHtml5',
                         title: 'Bidding Product List',
+                        filename: function() {
+                            var d = new Date();
+                            var date = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+                            var time = ('0' + d.getHours()).slice(-2) + '-' + ('0' + d.getMinutes()).slice(-2) + '-' + ('0' + d.getSeconds()).slice(-2);
+                            return 'Bidding Product List - ' + date + '_' + time;
+                        },
                         exportOptions: {
-                            columns: ':visible'
+                            columns: ':visible:not(.no-export)',
+                            format: {
+                                body: function(data, row, column, node) {
+                                    // 1. Strip HTML tags
+                                    let plainText = data;
+                                    if (typeof data === 'string') {
+                                        plainText = data.replace(/<[^>]+>/g, '').trim();
+                                    }
+
+                                    // 2. Handle Numbers (Remove dots for thousands separator)
+                                    // e.g. "10.400" -> "10400"
+                                    let cleanNumber = plainText.toString().replace(/\./g, '');
+
+                                    // Return number if valid, otherwise return cleaned text
+                                    return $.isNumeric(cleanNumber) ? cleanNumber : plainText;
+                                }
+                            }
                         },
                         customize: function(xlsx) {
                             var sheet = xlsx.xl.worksheets['sheet1.xml'];
@@ -283,6 +495,28 @@
                 // Link export button to DataTables
                 $('#exportExcelBtn').on('click', function() {
                     table.button('.buttons-excel').trigger();
+                });
+
+                // SweetAlert2 Delete Confirmation
+                $(document).on('click', '.delete-btn', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation(); // Prevent row click
+
+                    let form = $(this).closest('form');
+
+                    Swal.fire({
+                        title: 'Are you sure?',
+                        text: "You won't be able to revert this!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Yes, delete it!'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
                 });
             });
         })(jQuery);

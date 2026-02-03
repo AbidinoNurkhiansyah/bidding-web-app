@@ -11,10 +11,21 @@ Route::middleware(['auth', 'verified', 'prevent.back.history'])->group(function 
     Route::get('/', [ProductController::class, 'index'])->name('home');
     Route::get('/dashboard', [ProductController::class, 'index'])->name('dashboard');
     Route::get('/my-bids', [ProductController::class, 'myBids'])->name('my-bids');
+    Route::get('/win-products', [ProductController::class, 'winProducts'])->name('win-products');
+
+    // Public Product Routes
     Route::get('/products', [ProductController::class, 'index'])->name('products.index');
     Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
-    Route::get('/win-products', [ProductController::class, 'winProducts'])->name('win-products');
     Route::post('/products/{product}/bid', [ProductController::class, 'storeBid'])->name('products.bid');
+
+    // Admin Product Management
+    Route::middleware(['admin'])->prefix('admin')->group(function () {
+        Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+    });
 
     // Quotation Routes
     Route::get('/quotations', [QuotationController::class, 'index'])->name('quotations.index');

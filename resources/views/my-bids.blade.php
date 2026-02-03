@@ -62,16 +62,19 @@
                     <table id="myBidsTable" class="w-full text-sm text-left text-gray-600">
                         <thead class="text-xs text-gray-600 uppercase bg-gray-100 tracking-wider">
                             <tr>
-                                <th class="px-4 py-3 font-semibold rounded-tl-lg text-center w-12">No</th>
+                                <th class="px-4 py-3 font-semibold rounded-tl-lg text-center w-12 export-col">No</th>
+                                @if(Auth::user()->isAdmin())
+                                <th class="px-4 py-3 font-semibold text-center export-col">User</th>
+                                @endif
                                 <th class="px-4 py-3 font-semibold text-center">Product</th>
                                 <th class="px-4 py-3 font-semibold text-center">Your Bid</th>
                                 <!-- Excel Columns (Hidden on Web) -->
-                                <th>Product Name</th>
-                                <th>Category</th>
-                                <th>Your Bid</th>
-                                <th>Status</th>
+                                <th class="excel-col export-col">Product Name</th>
+                                <th class="excel-col export-col">Category</th>
+                                <th class="excel-col export-col">Bidding Amount</th>
+                                <th class="excel-col export-col">Status</th>
                                 <!-- Final Web/Excel Column -->
-                                <th class="px-4 py-3 font-semibold text-center">Time Status</th>
+                                <th class="px-4 py-3 font-semibold text-center export-col">Time Status</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -91,6 +94,11 @@
                                 <td class="px-4 py-3 text-center text-gray-400 font-medium">
                                     {{ $loop->iteration }}
                                 </td>
+                                @if(Auth::user()->isAdmin())
+                                <td class="px-4 py-3 text-center text-xs font-bold text-blue-600">
+                                    {{ $bid->user->name ?? 'Unknown' }}
+                                </td>
+                                @endif
                                 <!-- Web Columns -->
                                 <td class="px-4 py-3 text-center">
                                     <div class="font-bold text-gray-800">{{ $product->name }}</div>
@@ -113,7 +121,7 @@
                                 <!-- Columns for Excel (Hidden via DataTables) -->
                                 <td>{{ $product->name }}</td>
                                 <td>{{ $product->description ?? $product->category->name ?? '-' }}</td>
-                                <td>{{ $bid->bid_amount }}</td>
+                                <td>Rp {{ number_format($bid->bid_amount, 0, ',', '.') }}</td>
                                 <td>{{ strtoupper($isExpired ? ($isLeading ? 'Winner' : 'Ended') : 'Bidding') }}</td>
                                 <!-- Final Web/Excel Column -->
                                 <td class="px-4 py-3 text-center">
@@ -224,13 +232,22 @@
                     buttons: [{
                         extend: 'excelHtml5',
                         title: 'My Bidding Activities',
+                        filename: function() {
+                            var d = new Date();
+                            var date = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+                            var time = ('0' + d.getHours()).slice(-2) + '-' + ('0' + d.getMinutes()).slice(-2) + '-' + ('0' + d.getSeconds()).slice(-2);
+                            return 'My Bidding Activities - ' + date + '_' + time;
+                        },
                         exportOptions: {
-                            columns: [0, 3, 4, 5, 6, 7], // No, Name, Category, Bid, Status, Time Status (Urut Progresif)
+                            columns: '.export-col', // Select ALL columns with this class, even hidden ones
                             format: {
                                 body: function(data, row, column, node) {
-                                    // Strip HTML tags and clean whitespace
-                                    let text = node.innerText || node.textContent;
-                                    return text.replace(/\s+/g, ' ').trim();
+                                    // 1. Strip HTML tags
+                                    let plainText = data;
+                                    if (typeof data === 'string') {
+                                        plainText = data.replace(/<[^>]+>/g, '').trim();
+                                    }
+                                    return plainText;
                                 }
                             }
                         },
@@ -240,7 +257,7 @@
                         }
                     }],
                     columnDefs: [{
-                            targets: [3, 4, 5, 6], // Sembunyikan kolom Excel yang ada di tengah
+                            targets: 'excel-col', // Hide excel columns on web
                             visible: false
                         },
                         {
