@@ -30,12 +30,6 @@
                 <x-input-error :messages="$errors->get('no_id_part_no')" class="mt-2" />
             </div>
 
-            <!-- Start Bid -->
-            <div>
-                <x-input-label for="create_start_bid" :value="__('Opening Price (IDR)')" />
-                <x-text-input id="create_start_bid" class="block mt-1 w-full text-sm font-mono" type="number" name="start_bid" :value="old('start_bid')" required />
-                <x-input-error :messages="$errors->get('start_bid')" class="mt-2" />
-            </div>
         </div>
 
         <!-- Right Column -->
@@ -54,26 +48,21 @@
                 </div>
             </div>
 
-            <!-- Dates -->
-            <div>
-                <x-input-label for="create_bid_start_datetime" :value="__('Start Date')" />
-                <x-text-input id="create_bid_start_datetime" class="block mt-1 w-full text-sm" type="datetime-local" name="bid_start_datetime" :value="old('bid_start_datetime')" required />
-                <x-input-error :messages="$errors->get('bid_start_datetime')" class="mt-2" />
-            </div>
             <div>
                 <x-input-label for="create_bid_end_datetime" :value="__('End Date')" />
                 <x-text-input id="create_bid_end_datetime" class="block mt-1 w-full text-sm" type="datetime-local" name="bid_end_datetime" :value="old('bid_end_datetime')" required />
                 <x-input-error :messages="$errors->get('bid_end_datetime')" class="mt-2" />
+
+                <!-- Description (Full Width) -->
+                <div class="mt-4">
+                    <x-input-label for="create_item_description" :value="__('Maker')" />
+                    <x-text-input id="create_item_description" name="item_description" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm" required>{{ old('item_description') }}</x-text-input>
+                    <x-input-error :messages="$errors->get('item_description')" class="mt-2" />
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Description (Full Width) -->
-    <div class="mt-4">
-        <x-input-label for="create_item_description" :value="__('Description')" />
-        <textarea id="create_item_description" name="item_description" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm" rows="3" required>{{ old('item_description') }}</textarea>
-        <x-input-error :messages="$errors->get('item_description')" class="mt-2" />
-    </div>
 
     <div class="flex items-center justify-end mt-6 pt-4 border-t border-gray-100 gap-4">
         <button type="button" onclick="document.getElementById('createProductModal').classList.add('hidden')" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-lg font-bold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-25 transition ease-in-out duration-150">
