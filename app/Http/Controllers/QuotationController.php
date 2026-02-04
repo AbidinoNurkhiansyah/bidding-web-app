@@ -23,11 +23,13 @@ class QuotationController extends Controller
 
         $pendingCount = 0;
         if (!$isAdminView) {
-            $pendingCount = \Illuminate\Support\Facades\Cache::remember('pending_quo_count_' . $userId, 60, function () use ($userId) {
+            $pendingCount = \Illuminate\Support\Facades\Cache::remember('waiting_quo_count_' . $userId . '_user', 30, function () use ($userId) {
                 return Product::where('bid_end_datetime', '<', now())
-                    ->whereDoesntHave('quotation')
                     ->whereNotNull('id_winner')
                     ->where('id_winner', $userId)
+                    ->where(function ($q) {
+                        $q->whereNull('quotation_no')->orWhere('quotation_no', '');
+                    })
                     ->count();
             });
         }
@@ -124,7 +126,8 @@ class QuotationController extends Controller
         });
 
         // Clear navigation cache
-        Cache::forget('waiting_quotation_count_' . $userId);
+        Cache::forget('waiting_quo_count_' . $userId . '_user');
+        Cache::forget('waiting_quo_count_' . $userId . '_admin');
         Cache::forget('waiting_quotation_count_admin');
 
         return redirect()->route('quotations.index')->with('success', 'Quotation uploaded successfully.');
@@ -202,7 +205,8 @@ class QuotationController extends Controller
             }
         });
 
-        Cache::forget('waiting_quotation_count_' . $userId);
+        Cache::forget('waiting_quo_count_' . $userId . '_user');
+        Cache::forget('waiting_quo_count_' . $userId . '_admin');
         Cache::forget('waiting_quotation_count_admin');
 
         return redirect()->route('quotations.index')->with('success', 'Quotation updated successfully.');
@@ -239,7 +243,8 @@ class QuotationController extends Controller
         $quotation->delete();
 
         // Clear navigation cache
-        Cache::forget('waiting_quotation_count_' . Auth::id());
+        Cache::forget('waiting_quo_count_' . Auth::id() . '_user');
+        Cache::forget('waiting_quo_count_' . Auth::id() . '_admin');
         Cache::forget('waiting_quotation_count_admin');
 
         return redirect()->route('quotations.index')->with('success', 'Quotation deleted successfully.');
