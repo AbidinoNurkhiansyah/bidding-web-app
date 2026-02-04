@@ -54,6 +54,8 @@
     <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
     <script src="{{ asset('vendor/datatables/js/dataTables.js') }}"></script>
     <script src="{{ asset('vendor/datatables/js/dataTables.tailwindcss.js') }}"></script>
+
+    <!-- DataTables Export Extensions (Local) -->
     <script src="{{ asset('vendor/datatables/jszip.min.js') }}"></script>
     <script src="{{ asset('vendor/datatables/buttons/js/dataTables.buttons.js') }}"></script>
     <script src="{{ asset('vendor/datatables/buttons/js/buttons.html5.min.js') }}"></script>

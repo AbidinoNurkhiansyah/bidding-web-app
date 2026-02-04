@@ -130,7 +130,8 @@ class ProductController extends Controller
 
         $query = Product::with(['category', 'quotation', 'winner', 'bids'])
             ->where('bid_end_datetime', '<', now())
-            ->whereNotNull('id_winner');
+            ->whereNotNull('id_winner')
+            ->where('id_winner', '!=', '');
 
         if (!$user || !$user->isAdmin()) {
             // Regular user: Only their wins
@@ -176,9 +177,8 @@ class ProductController extends Controller
             'item_name' => 'required',
             'item_description' => 'required',
             'no_id_part_no' => 'required',
-            'bid_start_datetime' => 'required|date',
-            'bid_end_datetime' => 'required|date|after:bid_start_datetime',
-            'start_bid' => 'required|numeric|min:0',
+            'qty' => 'required|numeric|min:1',
+            'bid_end_datetime' => 'required|date|after:now',
         ]);
 
         Product::create([
@@ -188,10 +188,10 @@ class ProductController extends Controller
             'NoIDPartNo' => $request->no_id_part_no,
             'qty' => $request->qty,
             'oem' => $request->oem,
-            'date_created' => $request->bid_start_datetime,
+            'date_created' => now(),
             'bid_end_datetime' => $request->bid_end_datetime,
-            'start_bid' => $request->start_bid,
-            'status' => 'NEW', // Default status for new products
+            'start_bid' => 0,
+            'status' => 'NEW',
         ]);
 
         return redirect()->route('products.index')->with('success', 'Product created successfully');
@@ -222,9 +222,8 @@ class ProductController extends Controller
             'item_name' => 'required',
             'item_description' => 'required',
             'no_id_part_no' => 'required',
-            'bid_start_datetime' => 'required|date',
-            'bid_end_datetime' => 'required|date|after:bid_start_datetime',
-            // start_bid logic? Usually kept as is unless corrected
+            'qty' => 'required|numeric|min:1',
+            'bid_end_datetime' => 'required|date',
         ]);
 
         $product->update([
@@ -234,9 +233,7 @@ class ProductController extends Controller
             'NoIDPartNo' => $request->no_id_part_no,
             'qty' => $request->qty,
             'oem' => $request->oem,
-            'date_created' => $request->bid_start_datetime,
             'bid_end_datetime' => $request->bid_end_datetime,
-            'start_bid' => $request->start_bid,
         ]);
 
         return redirect()->route('products.index')->with('success', 'Product updated successfully');

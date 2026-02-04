@@ -92,7 +92,7 @@
                             $isLeading = $bid->bid_amount == $realLowestBid;
                             $isExpired = \Carbon\Carbon::parse($product->bid_end_datetime)->isPast();
                             @endphp
-                            <tr data-href="{{ route('products.show', ['product' => $product, 'from' => 'my-bids']) }}" class="clickable-row bg-white hover:bg-gray-50 transition-colors cursor-pointer group">
+                            <tr class="bg-white hover:bg-gray-50 transition-colors group">
                                 <td class="px-4 py-3 text-center text-gray-400 font-medium">
                                     {{ $loop->iteration }}
                                 </td>
@@ -182,28 +182,7 @@
                     modalContent.html(modalSpinner); // Reset content
                 }
 
-                // Clickable Row Handler
-                $(document).on('click', ".clickable-row", function(e) {
-                    e.preventDefault();
-                    let url = $(this).data("href");
 
-                    // Show Modal
-                    modal.removeClass('hidden');
-
-                    // AJAX Fetch
-                    $.get(url, function(data) {
-                        // Extract the main grid content
-                        let content = $(data).find('.grid.grid-cols-1.lg\\:grid-cols-3');
-
-                        if (content.length > 0) {
-                            modalContent.html(content);
-                        } else {
-                            modalContent.html('<p class="text-center text-red-500 py-10">Failed to load content.</p>');
-                        }
-                    }).fail(function() {
-                        modalContent.html('<p class="text-center text-red-500 py-10">Network error.</p>');
-                    });
-                });
 
                 // Close Button Handler
                 $('#closeModalBtn, #modalBackdrop').on('click', closeModal);
