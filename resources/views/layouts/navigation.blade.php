@@ -22,6 +22,7 @@
     $waitingQuotationCount = \Illuminate\Support\Facades\Cache::remember('waiting_quo_count_' . $userId . '_' . ($isAdmin ? 'admin' : 'user'), 30, function() use ($userId, $isAdmin) {
     $q = \App\Models\Product::where('bid_end_datetime', '<', \Carbon\Carbon::now())
         ->whereNotNull('id_winner')
+        ->where('id_winner', '!=', '')
         ->where(function($sub) {
         $sub->whereNull('quotation_no')->orWhere('quotation_no', '');
         });
