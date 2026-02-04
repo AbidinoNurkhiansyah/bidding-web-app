@@ -14,8 +14,10 @@ class AdminController extends Controller
     public function index()
     {
         $stats = [
-            'products_count' => Product::count(),
-            'bids_count' => Bid::count(),
+            'products_count' => Product::where('bid_end_datetime', '>', now())->count(), // Prodk yang sedang berjalan
+            'bids_count' => Bid::whereHas('product', function ($q) {
+                $q->where('bid_end_datetime', '>', now());
+            })->count(), // Bid pada produk yang sedang berjalan
             'users_count' => User::count(),
             'categories_count' => Category::count(),
         ];

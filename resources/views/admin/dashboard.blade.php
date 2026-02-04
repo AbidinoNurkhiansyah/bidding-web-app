@@ -17,7 +17,7 @@
                             </svg>
                         </div>
                         <div>
-                            <p class="text-sm text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider">Total Products</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider">Active Products</p>
                             <p class="text-3xl font-bold text-gray-800 dark:text-white">{{ $stats['products_count'] }}</p>
                         </div>
                     </div>
