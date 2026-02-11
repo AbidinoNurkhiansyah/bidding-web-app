@@ -1,4 +1,4 @@
-<form id="editProductForm" method="POST" action="{{ route('products.update', $product) }}" class="h-full">
+<form id="editProductForm" method="POST" action="{{ route('products.update', $product) }}" class="h-full" enctype="multipart/form-data">
     @csrf
     @method('PUT')
 
@@ -66,7 +66,56 @@
         </div>
     </div>
 
+    @if(Auth::user()->isAdmin())
+    <!-- Admin-Only Fields -->
+    <div class="mt-2">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Left Column: File Upload -->
+            <div class="space-y-4">
+                <div>
+                    <x-input-label for="edit_quo_temp" :value="__('Quo Temp File (PDF)')" />
+                    <input type="file" id="edit_quo_temp" name="quo_temp" accept=".pdf"
+                        class="block mt-1 w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-300 rounded-lg cursor-pointer">
+                    <x-input-error :messages="$errors->get('quo_temp')" class="mt-2" />
 
+                    @if($product->quo_temp)
+                    <div class="mt-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                        <p class="text-xs text-gray-600 mb-1">Current file:</p>
+                        <a href="{{ asset('quotation/' . $product->quo_temp) }}" target="_blank"
+                            class="text-sm text-blue-600 hover:text-blue-800 hover:underline font-medium flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            </svg>
+                            {{ $product->quo_temp }}
+                        </a>
+                    </div>
+                    @endif
+                </div>
+            </div>
+
+            <!-- Right Column: Status & Quotation No -->
+            <div class="flex gap-4">
+                <!-- Quotation No -->
+                <div class="flex-1">
+                    <x-input-label for="edit_quotation_no" :value="__('Quotation No')" />
+                    <x-text-input id="edit_quotation_no" class="block mt-1 w-full text-sm" type="text" name="quotation_no" :value="old('quotation_no', $product->quotation_no)" />
+                    <x-input-error :messages="$errors->get('quotation_no')" class="mt-2" />
+                </div>
+
+                <!-- Status -->
+                <div class="w-40">
+                    <x-input-label for="edit_status" :value="__('Status')" />
+                    <select id="edit_status" name="status" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <option value="NEW" {{ old('status', $product->status) == 'NEW' ? 'selected' : '' }}>NEW</option>
+                        <option value="OK" {{ old('status', $product->status) == 'OK' ? 'selected' : '' }}>OK</option>
+                        <option value="CLOSED" {{ old('status', $product->status) == 'CLOSED' ? 'selected' : '' }}>CLOSED</option>
+                    </select>
+                    <x-input-error :messages="$errors->get('status')" class="mt-2" />
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
 
     <div class="flex items-center justify-end mt-6 pt-4 border-t border-gray-100 gap-4">
         <button type="button" onclick="document.getElementById('editProductModal').classList.add('hidden')" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-lg font-bold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-25 transition ease-in-out duration-150">
