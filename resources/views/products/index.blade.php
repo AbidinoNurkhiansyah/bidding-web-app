@@ -107,21 +107,41 @@
                         <h3 class="text-xl font-bold text-gray-800">{{ __('Bidding Product List') }}</h3>
                         <p class="text-xs text-gray-500 mt-1">{{ __('Find and win the best offer today.') }}</p>
                     </div>
-                    <div class="flex gap-2">
+                    <div class="flex items-center gap-4">
                         @if(Auth::user()->isAdmin())
-                        <a href="#" onclick="document.getElementById('createProductModal').classList.remove('hidden')" class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-xl font-bold text-xs text-white tracking-widest hover:bg-blue-700 active:bg-blue-900 focus:outline-none focus:border-blue-900 focus:ring ring-blue-300 disabled:opacity-25 transition ease-in-out duration-150 shadow-lg shadow-blue-100">
-                            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                            </svg>
-                            Add Product
-                        </a>
+                        <!-- Admin Filters -->
+                        <div class="flex bg-gray-100 p-1 rounded-xl">
+                            <a href="{{ route('products.index', ['filter' => 'all']) }}"
+                                class="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all {{ request('filter') === 'all' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700' }}">
+                                All
+                            </a>
+                            <a href="{{ route('products.index', ['filter' => 'new']) }}"
+                                class="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all {{ (request('filter') === 'new' || !request('filter')) ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-700' }}">
+                                New
+                            </a>
+                            <a href="{{ route('products.index', ['filter' => 'finish']) }}"
+                                class="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all {{ request('filter') === 'finish' ? 'bg-white text-rose-600 shadow-sm' : 'text-gray-500 hover:text-gray-700' }}">
+                                Finish
+                            </a>
+                        </div>
                         @endif
-                        <button id="exportExcelBtn" style="background-color: #10b981;" class="inline-flex items-center px-4 py-2 border border-transparent rounded-xl font-bold text-xs text-white tracking-widest hover:opacity-90 active:scale-95 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition all duration-150 shadow-lg shadow-green-100">
-                            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            Export Excel
-                        </button>
+
+                        <div class="flex gap-2">
+                            @if(Auth::user()->isAdmin())
+                            <a href="#" onclick="document.getElementById('createProductModal').classList.remove('hidden')" class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-xl font-bold text-xs text-white tracking-widest hover:bg-blue-700 active:bg-blue-900 focus:outline-none focus:border-blue-900 focus:ring ring-blue-300 disabled:opacity-25 transition ease-in-out duration-150 shadow-lg shadow-blue-100">
+                                <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                                Add Product
+                            </a>
+                            @endif
+                            <button id="exportExcelBtn" style="background-color: #10b981;" class="inline-flex items-center px-4 py-2 border border-transparent rounded-xl font-bold text-xs text-white tracking-widest hover:opacity-90 active:scale-95 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition all duration-150 shadow-lg shadow-green-100">
+                                <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                Export Excel
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -241,6 +261,11 @@
                                 @endforeach
                         </tbody>
                     </table>
+                </div>
+
+                <!-- Pagination Links -->
+                <div class="mt-4 px-4 bg-white border-t border-gray-100 py-3">
+                    {{ $products->appends(['filter' => request('filter')])->links() }}
                 </div>
             </div>
             @include('products.modal_partial')
@@ -415,26 +440,13 @@
 
                 const table = $('#productsTable').DataTable({
                     responsive: true,
-                    stateSave: true, // Keep pagination state
-                    pageLength: 10,
-                    lengthMenu: [
-                        [10, 50, 100],
-                        [10, 50, 100]
-                    ],
+                    stateSave: true,
+                    paging: false, // Disable DataTables pagination because we use server-side pagination
+                    info: false, // Disable "Showing 1 to X" info because it's only for current page
                     language: {
                         search: "",
-                        searchPlaceholder: "Search products...",
-                        lengthMenu: "show _MENU_",
-                        zeroRecords: "<div class='p-4 text-center text-gray-500'>No products found</div>",
-                        info: "Page _PAGE_ of _PAGES_ (_TOTAL_ data)",
-                        infoEmpty: "No data available",
-                        infoFiltered: "(filtered from _MAX_ total records)",
-                        paginate: {
-                            first: "<<",
-                            last: ">>",
-                            next: ">",
-                            previous: "<"
-                        }
+                        searchPlaceholder: "Search current page...",
+                        zeroRecords: "<div class='p-4 text-center text-gray-500'>No products found on this page</div>",
                     },
                     dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"l<"hidden"B>f>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
                     buttons: [{
