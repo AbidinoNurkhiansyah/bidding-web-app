@@ -14,16 +14,43 @@ class ProductController extends Controller
     /**
      * Display a listing of active bidding products.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::with(['category', 'bids'])
-            ->where('bid_end_datetime', '>', now())
-            ->orderBy('bid_end_datetime', 'asc')
-            ->get();
+        // Default filter: 'active' (New/Running)
+        $filter = $request->get('filter', 'active');
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
 
+        $query = Product::with(['category', 'bids']);
+
+        // Admin Filter Logic
+        if ($user && $user->isAdmin()) {
+            if ($filter === 'finish') {
+                $query->where('bid_end_datetime', '<=', now());
+            } elseif ($filter === 'new') { // 'new' here means Active/Running
+                $query->where('bid_end_datetime', '>', now());
+            } elseif ($filter === 'all') {
+                // No date filter, show everything
+            } else {
+                // Default fallback if invalid filter, show active
+                $query->where('bid_end_datetime', '>', now());
+            }
+        } else {
+            // Non-admin always sees active only
+            $query->where('bid_end_datetime', '>', now());
+        }
+
+        // Dynamic Sorting based on filter
+        if ($filter === 'finish' || $filter === 'all') {
+            $query->orderBy('bid_end_datetime', 'desc'); // History: Show recent first
+        } else {
+            $query->orderBy('bid_end_datetime', 'asc'); // Active: Show ending soonest first
+        }
+
+        $products = $query->paginate(50);
         $categories = \App\Models\Category::all();
 
-        return view('products.index', compact('products', 'categories'));
+        return view('products.index', compact('products', 'categories', 'filter'));
     }
 
     /**
@@ -134,10 +161,11 @@ class ProductController extends Controller
             ->where('id_winner', '!=', '');
 
         if (!$user || !$user->isAdmin()) {
-            // Regular user: Only their wins
-            $query->where('id_winner', $userId);
+            // Regular user: Only their VALID wins (Status OK)
+            $query->where('id_winner', $userId)
+                ->where('status', 'OK');
         }
-        // Admin: Sees All wins (no id_winner filter)
+        // Admin: Sees All wins (to validate/change status)
 
         // Terapkan Filter Status (Waiting/Complete)
         if ($status === 'complete') {
@@ -224,9 +252,12 @@ class ProductController extends Controller
             'no_id_part_no' => 'required',
             'qty' => 'required|numeric|min:1',
             'bid_end_datetime' => 'required|date',
+            'status' => 'nullable|in:NEW,OK,CLOSED',
+            'quotation_no' => 'nullable|string',
+            'quo_temp' => 'nullable|file|mimes:pdf|max:10240', // 10MB max
         ]);
 
-        $product->update([
+        $updateData = [
             'category_id' => $request->category_id,
             'name' => $request->item_name,
             'description' => $request->item_description,
@@ -234,7 +265,43 @@ class ProductController extends Controller
             'qty' => $request->qty,
             'oem' => $request->oem,
             'bid_end_datetime' => $request->bid_end_datetime,
-        ]);
+        ];
+
+        // Add admin-only fields if provided
+        if ($request->has('status')) {
+            $updateData['status'] = $request->status;
+        }
+        if ($request->filled('quotation_no')) {
+            $updateData['quotation_no'] = $request->quotation_no;
+        } elseif ($request->has('quotation_no')) {
+            // If field exists but empty, set to empty string instead of null
+            $updateData['quotation_no'] = '';
+        }
+
+
+        // Handle quo_temp file upload
+        if ($request->hasFile('quo_temp')) {
+            $file = $request->file('quo_temp');
+
+            // Delete old file if exists
+            if ($product->quo_temp) {
+                $oldPath = public_path('quotation/' . $product->quo_temp);
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
+            }
+
+            // Generate unique filename
+            $extension = $file->getClientOriginalExtension();
+            $fileName = 'QUO-TEMP-' . time() . '-' . \Illuminate\Support\Str::random(10) . '.' . $extension;
+
+            // Move file to public/quotation
+            $file->move(public_path('quotation'), $fileName);
+
+            $updateData['quo_temp'] = $fileName;
+        }
+
+        $product->update($updateData);
 
         return redirect()->route('products.index')->with('success', 'Product updated successfully');
     }
