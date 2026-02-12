@@ -68,6 +68,7 @@
                             <table class="w-full text-left">
                                 <thead>
                                     <tr class="border-b border-gray-100">
+                                        <th class="pb-3 text-sm font-semibold text-gray-600 text-left pl-2">Code</th>
                                         <th class="pb-3 text-sm font-semibold text-gray-600 text-left pl-2">Bid Amount</th>
                                         <th class="pb-3 text-sm font-semibold text-gray-600 text-right pr-2">Time</th>
                                     </tr>
@@ -86,6 +87,9 @@
 
                                     @forelse($visibleBids as $bid)
                                     <tr class="border-b border-gray-50 last:border-0 hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 pl-2 text-left font-mono font-bold text-gray-600">
+                                            {{ $bid->user->kode ?? '-' }}
+                                        </td>
                                         <td class="py-3 pl-2 text-left font-mono font-bold text-gray-800">
                                             Rp {{ number_format($bid->bid_amount, 0, ',', '.') }}
                                         </td>
@@ -95,8 +99,12 @@
                                     </tr>
                                     @empty
                                     <tr>
-                                        <td colspan="2" class="py-8 text-center text-gray-400 italic bg-gray-50 rounded-lg mt-2">
+                                        <td colspan="3" class="py-8 text-center text-gray-400 italic bg-gray-50 rounded-lg mt-2">
+                                            @if($product->start_bid > 0)
+                                            History Empty (Current Bid: {{ number_format($product->start_bid) }})
+                                            @else
                                             Start bidding for this product.
+                                            @endif
                                         </td>
                                     </tr>
                                     @endforelse
