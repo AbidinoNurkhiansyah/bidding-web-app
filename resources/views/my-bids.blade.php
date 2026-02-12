@@ -151,6 +151,11 @@
                         </tbody>
                     </table>
                 </div>
+
+                <!-- Pagination Links -->
+                <div class="mt-4 px-4 bg-white border-t border-gray-100 py-3">
+                    {{ $bids->links() }}
+                </div>
             </div>
         </div>
     </div>
@@ -198,25 +203,12 @@
                 const table = $('#myBidsTable').DataTable({
                     responsive: true,
                     stateSave: true,
-                    pageLength: 10,
-                    lengthMenu: [
-                        [10, 25, 50, -1],
-                        [10, 25, 50, "All"]
-                    ],
+                    paging: false, // Disable DataTables pagination (Server-side)
+                    info: false, // Disable DataTables info
                     language: {
                         search: "",
                         searchPlaceholder: "Search history...",
-                        lengthMenu: "show _MENU_",
-                        zeroRecords: "<div class='p-8 text-center text-gray-500'>You haven't made any offers yet. <a href='{{ route('products.index') }}' class='text-blue-600 hover:underline'>Start Bidding Now</a></div>",
-                        info: "Page _PAGE_ of _PAGES_ (_TOTAL_ data)",
-                        infoEmpty: "No data available",
-                        infoFiltered: "(filtered from _MAX_ total records)",
-                        paginate: {
-                            first: "<<",
-                            last: ">>",
-                            next: ">",
-                            previous: "<"
-                        }
+                        zeroRecords: "<div class='p-8 text-center text-gray-500'>No history found. <a href='{{ route('products.index') }}' class='text-blue-600 hover:underline'>Start Bidding Now</a></div>",
                     },
                     dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"lf>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
                     buttons: [{

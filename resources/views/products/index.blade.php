@@ -155,11 +155,16 @@
                         <thead class="text-[10px] text-gray-600 uppercase bg-gray-100 tracking-wider">
                             <tr>
                                 <th scope="col" class="px-3 py-3 rounded-tl-lg text-center w-8 font-semibold">No</th>
-                                <th scope="col" class="px-3 py-3 font-semibold">Product Name</th>
-                                <th scope="col" class="px-3 py-3 font-semibold">Qty</th>
-                                <th scope="col" class="px-3 py-3 font-semibold">OEM</th>
+                                <th scope="col" class="px-3 py-3 text-center font-semibold">Product Name</th>
+                                <th scope="col" class="px-3 py-3 text-center font-semibold">Qty</th>
+                                <th scope="col" class="px-3 py-3 text-center font-semibold">OEM</th>
 
-                                <th scope="col" class="px-3 py-3 text-right font-semibold">
+                                @if(Auth::user()->isAdmin())
+                                <th scope="col" class="px-3 py-3 text-center font-semibold">Date Created</th>
+                                <th scope="col" class="px-3 py-3 text-center font-semibold">Status</th>
+                                @endif
+
+                                <th scope="col" class="px-3 py-3 text-center font-semibold">
                                     @if(Auth::user()->isAdmin())
                                     current bid
                                     @else
@@ -193,21 +198,34 @@
                                     <td class="px-3 py-3 text-center text-gray-500">
                                         {{ $loop->iteration }}
                                     </td>
-                                    <td class="px-3 py-3">
-                                        <div class="font-medium text-gray-800 line-clamp-1 max-w-xs group-hover:text-blue-600 transition-colors" title="{{ $product->name }}">{{ $product->name }}</div>
+                                    <td class="px-3 py-3 text-center">
+                                        <div class="font-medium text-gray-800 line-clamp-1 max-w-xs mx-auto group-hover:text-blue-600 transition-colors" title="{{ $product->name }}">{{ $product->name }}</div>
                                     </td>
-                                    <td class="px-3 py-3">
+                                    <td class="px-3 py-3 text-center">
                                         <span class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-gray-600">
                                             {{ $product->qty ?? '-' }}
                                         </span>
                                     </td>
-                                    <td class="px-3 py-3">
+                                    <td class="px-3 py-3 text-center">
                                         <span class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-gray-600">
                                             {{ $product->oem ?? '-' }}
                                         </span>
                                     </td>
+                                    @if(Auth::user()->isAdmin())
+                                    <td class="px-3 py-3 text-center">
+                                        <span class="text-[10px] text-gray-500 whitespace-nowrap">
+                                            {{ \Carbon\Carbon::parse($product->date_created)->format('d M Y') }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-3 text-center">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium 
+                                            {{ $product->status == 'OK' ? 'bg-green-100 text-green-800' : ($product->status == 'NEW' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800') }}">
+                                            {{ $product->status ?? '-' }}
+                                        </span>
+                                    </td>
+                                    @endif
 
-                                    <td class="px-3 py-3 text-right">
+                                    <td class="px-3 py-3 text-center">
                                         <span class="font-bold font-mono text-slate-700">
                                             {{ number_format($displayPrice, 0, ',', '.') }}
                                         </span>
@@ -413,7 +431,15 @@
                     e.preventDefault();
                     e.stopPropagation(); // Stop row click event
 
-                    const url = $(this).data('url');
+                    let url = $(this).data('url');
+
+                    // Append current filter from URL to the edit request
+                    const currentParams = new URLSearchParams(window.location.search);
+                    const currentFilter = currentParams.get('filter');
+                    if (currentFilter) {
+                        url += (url.includes('?') ? '&' : '?') + 'filter=' + currentFilter;
+                    }
+
                     const modal = $('#editProductModal');
                     const content = $('#editModalContent');
 

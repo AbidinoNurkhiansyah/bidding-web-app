@@ -1,6 +1,7 @@
 <form id="editProductForm" method="POST" action="{{ route('products.update', $product) }}" class="h-full" enctype="multipart/form-data">
     @csrf
     @method('PUT')
+    <input type="hidden" name="filter" value="{{ $filter }}">
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Left Column -->

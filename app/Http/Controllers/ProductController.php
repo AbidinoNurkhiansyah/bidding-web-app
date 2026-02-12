@@ -128,21 +128,19 @@ class ProductController extends Controller
         $user = Auth::user();
 
         if ($user && $user->isAdmin()) {
-            // Admin sees history of all TYPE 2 users (Bidders)
+            // Admin sees history of all TYPE 2 users (Bidders) - Paginated
             $bids = Bid::whereHas('user', function ($q) {
                 $q->where('type', '2');
             })
                 ->with(['product', 'user']) // Eager load user to display name
                 ->orderBy('date_created', 'desc')
-                ->limit(500)
-                ->get();
+                ->paginate(50);
         } else {
-            // Regular user sees only their bids
+            // Regular user sees only their bids - Paginated
             $bids = Bid::where('user_id', $userId)
                 ->with(['product'])
                 ->orderBy('date_created', 'desc')
-                ->limit(500)
-                ->get();
+                ->paginate(50);
         }
 
         return view('my-bids', compact('bids'));
@@ -232,11 +230,13 @@ class ProductController extends Controller
         if (!$user || !$user->isAdmin()) abort(403);
 
         $categories = \App\Models\Category::all();
+        $filter = $request->query('filter', 'new'); // Default to 'new' if not present
+
         if ($request->ajax()) {
-            return view('products.edit_partial', compact('product', 'categories'));
+            return view('products.edit_partial', compact('product', 'categories', 'filter'));
         }
 
-        return view('products.edit', compact('product', 'categories'));
+        return view('products.edit', compact('product', 'categories', 'filter'));
     }
 
     public function update(Request $request, Product $product)
@@ -303,7 +303,12 @@ class ProductController extends Controller
 
         $product->update($updateData);
 
-        return redirect()->route('products.index')->with('success', 'Product updated successfully');
+        $redirectParams = [];
+        if ($request->filled('filter')) {
+            $redirectParams['filter'] = $request->filter;
+        }
+
+        return redirect()->route('products.index', $redirectParams)->with('success', 'Product updated successfully');
     }
 
     public function destroy(Product $product)
