@@ -14,6 +14,7 @@ Route::middleware(['auth', 'verified', 'prevent.back.history'])->group(function 
     Route::get('/win-products', [ProductController::class, 'winProducts'])->name('win-products');
 
     // Public Product Routes
+    Route::get('/products/export', [ProductController::class, 'export'])->name('products.export');
     Route::get('/products', [ProductController::class, 'index'])->name('products.index');
     Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
     Route::post('/products/{product}/bid', [ProductController::class, 'storeBid'])->name('products.bid');

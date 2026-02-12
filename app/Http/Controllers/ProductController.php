@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\ProductsExport;
 
 class ProductController extends Controller
 {
@@ -17,7 +19,9 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         // Default filter: 'active' (New/Running)
-        $filter = $request->get('filter', 'active');
+        $filter = $request->input('filter', 'active');
+        $search = $request->input('search'); // Initialize search variable
+
         /** @var \App\Models\User $user */
         $user = Auth::user();
 
@@ -40,6 +44,15 @@ class ProductController extends Controller
             $query->where('bid_end_datetime', '>', now());
         }
 
+        // Search Logic
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('NoIDPartNo', 'like', "%{$search}%");
+            });
+        }
+
         // Dynamic Sorting based on filter
         if ($filter === 'finish' || $filter === 'all') {
             $query->orderBy('bid_end_datetime', 'desc'); // History: Show recent first
@@ -50,7 +63,19 @@ class ProductController extends Controller
         $products = $query->paginate(50);
         $categories = \App\Models\Category::all();
 
-        return view('products.index', compact('products', 'categories', 'filter'));
+        return view('products.index', compact('products', 'categories', 'filter', 'search'));
+    }
+
+    /**
+     * Export products to Excel.
+     */
+    public function export(Request $request)
+    {
+        $filter = $request->input('filter', 'active');
+        $search = $request->input('search');
+
+        $fileName = 'Bidding Product List - ' . now()->format('Y-m-d_H-i-s') . '.xlsx';
+        return Excel::download(new ProductsExport($filter, $search), $fileName);
     }
 
     /**
@@ -69,6 +94,17 @@ class ProductController extends Controller
             $current_bid = $myBid ? $myBid->bid_amount : 0;
         } else {
             // Admin: Melihat harga terendah aktual (Start Bid menyimpan harga terendah saat ini)
+            // SELF-HEALING: Disabled sementara karena menyebabkan Network Error pada GET request
+            /*
+            if ($product->start_bid > 0 && $product->bids()->count() == 0) {
+                try {
+                    $product->start_bid = 0;
+                    // $product->id_winner = null; 
+                    $product->save();
+                } catch (\Exception $e) {
+                }
+            }
+            */
             $current_bid = $product->start_bid;
         }
 
@@ -105,9 +141,25 @@ class ProductController extends Controller
         // Jika sudah ada (start_bid > 0), hanya update jika bid baru LEBIH KECIL.
         $newBidAmount = $request->bid_amount;
 
-        if ($product->start_bid == 0 || $newBidAmount < $product->start_bid) {
-            $product->start_bid = $newBidAmount;
+        $currentStartBid = (float) $product->start_bid;
+        $newBidVal = (float) $request->bid_amount;
+
+        // Logika Reverse Auction (Cari Terendah):
+        // Update jika: Start Bid masih 0 (belum ada) ATAU Bid Baru < Start Bid Sekarang
+        if ($currentStartBid == 0 || $newBidVal < $currentStartBid) {
+            $product->start_bid = $newBidVal;
             $product->id_winner = Auth::id(); // Update pemenang sementara ke user ini
+            $product->save();
+        } elseif ($currentStartBid == 0 && $product->bids()->exists()) {
+            // SELF-HEALING: Jika logic gagal sebelumnya tapi ada bid dalam history
+            $minBid = $product->bids()->min('bid_amount');
+            $product->start_bid = $minBid;
+
+            // Update winner dari user pemilik min bid
+            $winnerBid = $product->bids()->orderBy('bid_amount', 'asc')->first();
+            if ($winnerBid) {
+                $product->id_winner = $winnerBid->user_id;
+            }
             $product->save();
         }
 
