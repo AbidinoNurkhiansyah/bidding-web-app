@@ -173,29 +173,53 @@ class ProductController extends Controller
     /**
      * Display a listing of the authenticated user's bids.
      */
-    public function myBids()
+    public function myBids(Request $request)
     {
         $userId = Auth::id();
         /** @var \App\Models\User $user */
         $user = Auth::user();
+        $search = $request->input('search');
+
+        $query = Bid::query();
 
         if ($user && $user->isAdmin()) {
-            // Admin sees history of all TYPE 2 users (Bidders) - Paginated
-            $bids = Bid::whereHas('user', function ($q) {
+            // Admin sees history of all TYPE 2 users (Bidders)
+            $query->whereHas('user', function ($q) {
                 $q->where('type', '2');
-            })
-                ->with(['product', 'user']) // Eager load user to display name
-                ->orderBy('date_created', 'desc')
-                ->paginate(50);
+            })->with(['product', 'user']);
         } else {
-            // Regular user sees only their bids - Paginated
-            $bids = Bid::where('user_id', $userId)
-                ->with(['product'])
-                ->orderBy('date_created', 'desc')
-                ->paginate(50);
+            // Regular user sees only their bids
+            $query->where('user_id', $userId)->with(['product']);
         }
 
-        return view('my-bids', compact('bids'));
+        // Apply Search Logic
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('product', function ($p) use ($search) {
+                    $p->where('name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+
+                // Allow admin to search by user name
+                /** @var \App\Models\User $currentUser */
+                $currentUser = Auth::user();
+                if ($currentUser && $currentUser->isAdmin()) {
+                    $q->orWhereHas('user', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%");
+                    });
+                }
+            });
+        }
+
+        // Handle Export
+        if ($request->has('export') && $request->export == 'excel') {
+            $timestamp = now()->format('Y-m-d_H-i-s');
+            return Excel::download(new \App\Exports\MyBidsExport($search), "my-bids-{$timestamp}.xlsx");
+        }
+
+        $bids = $query->orderBy('date_created', 'desc')->paginate(50);
+
+        return view('my-bids', compact('bids', 'search'));
     }
 
     public function winProducts(Request $request)
