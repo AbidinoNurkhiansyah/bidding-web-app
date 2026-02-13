@@ -2,7 +2,7 @@
     <table id="productsTable" class="w-full text-xs text-left text-gray-600">
         <thead class="text-[10px] text-gray-600 uppercase bg-gray-100 tracking-wider">
             <tr>
-                <th scope="col" class="px-3 py-3 rounded-tl-lg text-center w-8 font-semibold">No</th>
+                <th scope="col" class="px-3 py-3 text-center w-8 font-semibold">No</th>
                 <th scope="col" class="px-3 py-3 text-center font-semibold">Product Name</th>
                 <th scope="col" class="px-3 py-3 text-center font-semibold">Qty</th>
                 <th scope="col" class="px-3 py-3 text-center font-semibold">OEM</th>

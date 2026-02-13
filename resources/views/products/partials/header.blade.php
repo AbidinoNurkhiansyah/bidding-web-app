@@ -13,7 +13,7 @@
             </a>
             <a href="{{ route('products.index', ['filter' => 'new']) }}"
                 class="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all {{ (request('filter') === 'new' || !request('filter')) ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-700' }}">
-                New
+                Open
             </a>
             <a href="{{ route('products.index', ['filter' => 'finish']) }}"
                 class="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all {{ request('filter') === 'finish' ? 'bg-white text-rose-600 shadow-sm' : 'text-gray-500 hover:text-gray-700' }}">
