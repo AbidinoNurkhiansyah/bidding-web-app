@@ -32,6 +32,13 @@
                 <x-input-error :messages="$errors->get('no_id_part_no')" class="mt-2" />
             </div>
 
+            <div>
+                <x-input-label for="edit_quo_temp" :value="__('Quo Temp File (PDF)')" />
+                <input type="file" id="edit_quo_temp" name="quo_temp" accept=".pdf"
+                    class="block mt-1 w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-300 rounded-lg cursor-pointer">
+                <x-input-error :messages="$errors->get('quo_temp')" class="mt-2" />
+            </div>
+
         </div>
 
         <!-- Right Column -->
@@ -64,6 +71,13 @@
                 <x-text-input type="text" id="edit_item_description" name="item_description" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm" required value="{{ old('item_description', $product->description) }}" />
                 <x-input-error :messages="$errors->get('item_description')" class="mt-2" />
             </div>
+
+            <!-- Quotation No -->
+            <div>
+                <x-input-label for="edit_quotation_no" :value="__('Quotation No')" />
+                <x-text-input id="edit_quotation_no" class="block mt-1 w-full text-sm" type="text" name="quotation_no" :value="old('quotation_no', $product->quotation_no)" />
+                <x-input-error :messages="$errors->get('quotation_no')" class="mt-2" />
+            </div>
         </div>
     </div>
 
@@ -74,11 +88,6 @@
             <!-- Left Column: File Upload -->
             <div class="space-y-4">
                 <div>
-                    <x-input-label for="edit_quo_temp" :value="__('Quo Temp File (PDF)')" />
-                    <input type="file" id="edit_quo_temp" name="quo_temp" accept=".pdf"
-                        class="block mt-1 w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-300 rounded-lg cursor-pointer">
-                    <x-input-error :messages="$errors->get('quo_temp')" class="mt-2" />
-
                     @if($product->quo_temp)
                     <div class="mt-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
                         <p class="text-xs text-gray-600 mb-1">Current file:</p>
@@ -94,17 +103,17 @@
                 </div>
             </div>
 
-            <!-- Right Column: Status & Quotation No -->
-            <div class="flex gap-4">
-                <!-- Quotation No -->
-                <div class="flex-1">
-                    <x-input-label for="edit_quotation_no" :value="__('Quotation No')" />
-                    <x-text-input id="edit_quotation_no" class="block mt-1 w-full text-sm" type="text" name="quotation_no" :value="old('quotation_no', $product->quotation_no)" />
-                    <x-input-error :messages="$errors->get('quotation_no')" class="mt-2" />
+            <!-- Right Column: Status, Quotation No, Winner -->
+            <div class="grid grid-cols-2 gap-4">
+                <!-- Winner ID -->
+                <div>
+                    <x-input-label for="edit_id_winner" :value="__('Winner ID')" />
+                    <x-text-input id="edit_id_winner" class="block mt-1 w-full text-sm" type="text" name="id_winner" :value="old('id_winner', $product->id_winner)" />
+                    <x-input-error :messages="$errors->get('id_winner')" class="mt-2" />
                 </div>
 
                 <!-- Status -->
-                <div class="w-40">
+                <div>
                     <x-input-label for="edit_status" :value="__('Status')" />
                     <select id="edit_status" name="status" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                         <option value="NEW" {{ old('status', $product->status) == 'NEW' ? 'selected' : '' }}>NEW</option>
