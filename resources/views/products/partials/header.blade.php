@@ -3,7 +3,34 @@
         <h3 class="text-xl font-bold text-gray-800">{{ __('Bidding Product List') }}</h3>
         <p class="text-xs text-gray-500 mt-1">{{ __('Find and win the best offer today.') }}</p>
     </div>
-    <div class="flex items-center gap-4">
+    <div class="flex items-center gap-2">
+        @if(Auth::user()->isAdmin())
+        <div class="flex items-center bg-white rounded-xl border border-gray-200 px-2 shadow-sm">
+            <span class="text-[10px] uppercase font-bold text-gray-400 mr-2">Date:</span>
+            <input type="date"
+                value="{{ request('start_date') }}"
+                onchange="updateDateRangeFilter('start_date', this.value)"
+                class="border-none text-[10px] font-bold text-gray-600 focus:ring-0 p-1 w-24 bg-transparent">
+            <span class="text-gray-300 mx-1">-</span>
+            <input type="date"
+                value="{{ request('end_date') }}"
+                onchange="updateDateRangeFilter('end_date', this.value)"
+                class="border-none text-[10px] font-bold text-gray-600 focus:ring-0 p-1 w-24 bg-transparent">
+        </div>
+        @endif
+
+        @if(Auth::user()->isAdmin())
+        <div class="flex items-center bg-white rounded-xl border border-gray-200 px-2 shadow-sm">
+            <span class="text-[10px] uppercase font-bold text-gray-400 mr-2">Status:</span>
+            <select id="statusFilter" class="border-none text-[10px] font-bold text-gray-600 focus:ring-0 p-1 bg-transparent cursor-pointer">
+                <option value="">All</option>
+                <option value="NEW">NEW</option>
+                <option value="OK">OK</option>
+                <option value="NG">NG</option>
+            </select>
+        </div>
+        @endif
+
         @if(Auth::user()->isAdmin())
         <!-- Admin Filters -->
         <div class="flex bg-gray-100 p-1 rounded-xl">
