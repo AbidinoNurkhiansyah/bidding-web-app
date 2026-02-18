@@ -18,8 +18,8 @@
                 @include('products.partials.table')
 
                 {{-- Pagination Links --}}
-                <div class="mt-4 px-4 bg-white border-t border-gray-100 py-3">
-                    {{ $products->withQueryString()->links() }}
+                <div class="mt-4 px-4 bg-white border-t border-gray-100 py-3 hidden">
+                    {{-- Pagination handled by DataTables --}}
                 </div>
             </div>
         </div>
