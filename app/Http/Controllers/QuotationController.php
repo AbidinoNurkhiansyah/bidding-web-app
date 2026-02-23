@@ -9,9 +9,17 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Maatwebsite\Excel\Facades\Excel;
 
 class QuotationController extends Controller
 {
+    protected $quotationService;
+
+    public function __construct(\App\Services\QuotationService $quotationService)
+    {
+        $this->quotationService = $quotationService;
+    }
+
     public function index(Request $request)
     {
         $viewType = $request->query('filter', 'open');
@@ -33,25 +41,16 @@ class QuotationController extends Controller
                     ->count();
             });
         }
-        $query = Quotation::query();
-
-        if (!$isAdminView) {
-            $query->where('Id_user', $userId);
+        if ($request->ajax()) {
+            $input = $request->all();
+            $result = $this->quotationService->getQuotationsForDataTables($input, $userId);
+            return response()->json([
+                'draw' => intval($request->input('draw')),
+                'recordsTotal' => $result['recordsTotal'],
+                'recordsFiltered' => $result['recordsFiltered'],
+                'data' => $result['data'],
+            ]);
         }
-
-        if ($viewType === 'open') {
-            $query->where(function ($q) {
-                $q->whereRaw('UPPER(status) != ?', ['CLOSED'])
-                    ->orWhereNull('status');
-            });
-        } elseif ($viewType === 'closed') {
-            $query->whereRaw('UPPER(status) = ?', ['CLOSED']);
-        }
-
-        $quotations = $query->with(['products', 'user'])
-            ->orderBy('date_created', 'desc')
-            ->limit(500)
-            ->get();
 
         // Get products won by user that need a quotation (for the modal)
         $products = collect();
@@ -62,7 +61,16 @@ class QuotationController extends Controller
                 ->get();
         }
 
-        return view('quotations.index', compact('quotations', 'viewType', 'pendingCount', 'products'));
+        return view('quotations.index', compact('viewType', 'pendingCount', 'products'));
+    }
+
+    public function exportQuotations(Request $request)
+    {
+        $viewType = $request->query('filter', 'open');
+        $search = $request->query('search');
+
+        $timestamp = now()->format('Y-m-d_H-i-s');
+        return Excel::download(new \App\Exports\QuotationsExport($viewType, $search), "quotations-{$timestamp}.xlsx");
     }
 
     public function store(Request $request)
@@ -185,6 +193,7 @@ class QuotationController extends Controller
             if ($isAdmin) {
                 if ($request->has('status')) $updateData['status'] = $request->status;
                 if ($request->has('po_no')) $updateData['po_no'] = $request->po_no;
+                if ($request->has('PR_No')) $updateData['PR_No'] = $request->PR_No;
                 if ($request->hasFile('po_file')) {
                     $poFile = $request->file('po_file');
                     $poName = 'PO-' . time() . '-' . \Illuminate\Support\Str::random(10) . '.' . $poFile->getClientOriginalExtension();
