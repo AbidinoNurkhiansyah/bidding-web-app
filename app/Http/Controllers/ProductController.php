@@ -75,6 +75,27 @@ class ProductController extends Controller
         );
     }
 
+    /**
+     * Import products from Excel.
+     */
+    public function import(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        if (!$user || !$user->isAdmin()) abort(403);
+
+        $request->validate([
+            'excel_file' => 'required|mimes:xlsx,xls,csv|max:10240',
+        ]);
+
+        try {
+            Excel::import(new \App\Imports\ProductsImport, $request->file('excel_file'));
+            return redirect()->route('products.index')->with('success', 'Products imported successfully!');
+        } catch (\Exception $e) {
+            return redirect()->route('products.index')->with('error', 'Error importing data: ' . $e->getMessage());
+        }
+    }
+
     public function show(Product $product)
     {
         $data = $this->productService->getProductForShow($product);

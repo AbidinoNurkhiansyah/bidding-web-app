@@ -22,6 +22,7 @@ Route::middleware(['auth', 'verified', 'prevent.back.history'])->group(function 
 
     // Admin Product Management
     Route::middleware(['admin'])->prefix('admin')->group(function () {
+        Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
