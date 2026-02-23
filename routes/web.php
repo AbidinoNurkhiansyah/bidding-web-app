@@ -11,6 +11,7 @@ Route::middleware(['auth', 'verified', 'prevent.back.history'])->group(function 
     Route::get('/', [ProductController::class, 'index'])->name('home');
     Route::get('/dashboard', [ProductController::class, 'index'])->name('dashboard');
     Route::get('/my-bids', [ProductController::class, 'myBids'])->name('my-bids');
+    Route::get('/win-products/export', [ProductController::class, 'exportWinProducts'])->name('win-products.export');
     Route::get('/win-products', [ProductController::class, 'winProducts'])->name('win-products');
 
     // Public Product Routes
@@ -29,6 +30,7 @@ Route::middleware(['auth', 'verified', 'prevent.back.history'])->group(function 
     });
 
     // Quotation Routes
+    Route::get('/quotations/export', [QuotationController::class, 'exportQuotations'])->name('quotations.export');
     Route::get('/quotations', [QuotationController::class, 'index'])->name('quotations.index');
 
     Route::post('/quotations', [QuotationController::class, 'store'])->name('quotations.store');
