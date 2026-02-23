@@ -18,9 +18,6 @@ class ProductController extends Controller
         $this->productService = $productService;
     }
 
-    /**
-     * Display a listing of active bidding products.
-     */
     public function index(Request $request)
     {
         $filter = $this->productService->resolveFilter(
@@ -78,18 +75,13 @@ class ProductController extends Controller
         );
     }
 
-    /**
-     * Display the specified product and its bidding status.
-     */
     public function show(Product $product)
     {
         $data = $this->productService->getProductForShow($product);
         return view('products.show', $data);
     }
 
-    /**
-     * Submit a new bid.
-     */
+
     public function storeBid(Request $request, Product $product)
     {
         $request->validate([
@@ -108,11 +100,19 @@ class ProductController extends Controller
         }
     }
 
-    /**
-     * Display a listing of the authenticated user's bids.
-     */
     public function myBids(Request $request)
     {
+        // Server-Side DataTables
+        if ($request->ajax()) {
+            $result = $this->productService->getMyBidsForDataTables($request->all(), Auth::id());
+            return response()->json([
+                'draw' => intval($request->input('draw')),
+                'recordsTotal' => $result['recordsTotal'],
+                'recordsFiltered' => $result['recordsFiltered'],
+                'data' => $result['data'],
+            ]);
+        }
+
         $search = $request->input('search');
 
         // Handle Export
@@ -121,9 +121,7 @@ class ProductController extends Controller
             return Excel::download(new \App\Exports\MyBidsExport($search), "my-bids-{$timestamp}.xlsx");
         }
 
-        $bids = $this->productService->getMyBids($search, Auth::id());
-
-        return view('my-bids', compact('bids', 'search'));
+        return view('my-bids');
     }
 
     /**
@@ -132,15 +130,32 @@ class ProductController extends Controller
     public function winProducts(Request $request)
     {
         $status = $request->query('status', 'waiting');
-        $products = $this->productService->getWinProducts($status, Auth::id());
 
-        return view('products.win', compact('products', 'status'));
+        if ($request->ajax()) {
+            $input = $request->all();
+
+            $result = $this->productService->getWinProductsForDataTables($input, Auth::id());
+            return response()->json([
+                'draw' => intval($request->input('draw')),
+                'recordsTotal' => $result['recordsTotal'],
+                'recordsFiltered' => $result['recordsFiltered'],
+                'data' => $result['data'],
+            ]);
+        }
+
+        return view('products.win', ['products' => collect(), 'status' => $status]);
     }
 
-    // =========================================================================
-    // CRUD (Admin Only)
-    // =========================================================================
+    public function exportWinProducts(Request $request)
+    {
+        $status = $request->query('status', 'all');
+        $search = $request->query('search');
 
+        $timestamp = now()->format('Y-m-d_H-i-s');
+        return Excel::download(new \App\Exports\WinProductsExport($status, $search), "win-products-{$timestamp}.xlsx");
+    }
+
+    // CRUD (Admin Only)
     public function create()
     {
         /** @var \App\Models\User $user */

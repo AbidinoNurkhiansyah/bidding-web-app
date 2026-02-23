@@ -361,6 +361,139 @@ class ProductService
         return $query->orderBy('date_created', 'desc')->paginate(50);
     }
 
+    /**
+     * Get bids for DataTables (Server-Side).
+     */
+    public function getMyBidsForDataTables(array $input, int $userId): array
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $isAdmin = $user && $user->isAdmin();
+
+        $start = $input['start'] ?? 0;
+        $length = $input['length'] ?? 10;
+        $searchValue = $input['search']['value'] ?? null;
+        $orderColumnIndex = $input['order'][0]['column'] ?? 0;
+        $orderDir = $input['order'][0]['dir'] ?? 'desc';
+
+        // Column mapping
+        // 0: No, 1: User (Admin only), 2: Product, 3: Your Bid, 4: Bid Date, 5: Time Status/Action
+        $columns = ['id']; // 0
+        if ($isAdmin) {
+            $columns[] = 'user_name'; // 1
+        }
+        $columns[] = 'product_name'; // 2 (or 1 for user)
+        $columns[] = 'bid_amount';   // 3 or 2
+        $columns[] = 'date_created'; // 4 or 3
+        $columns[] = 'status';       // 5 or 4
+
+        // Base Query
+        $query = Bid::query();
+
+        if ($isAdmin) {
+            $query->whereHas('user', function ($q) {
+                $q->where('type', '2');
+            })->with(['product', 'user']);
+        } else {
+            $query->where('user_id', $userId)->with(['product']);
+        }
+
+        // Total Records (Before filtering)
+        $recordsTotal = $query->count();
+
+        // Search
+        if ($searchValue) {
+            $query->where(function ($q) use ($searchValue, $isAdmin) {
+                $q->whereHas('product', function ($p) use ($searchValue) {
+                    $p->where('name', 'like', "%{$searchValue}%")
+                        ->orWhere('description', 'like', "%{$searchValue}%");
+                });
+                if ($isAdmin) {
+                    $q->orWhereHas('user', function ($u) use ($searchValue) {
+                        $u->where('name', 'like', "%{$searchValue}%");
+                    });
+                }
+            });
+        }
+
+        // Total Filtered
+        $recordsFiltered = $query->count();
+
+        // Sorting
+        // Since we join/relation, sorting is tricky. Default by date_created.
+        // For simplicity on complex relations, we sort by main table columns or use joins if needed.
+        // Here we default to date_created desc unless simple.
+        if ($orderColumnIndex == ($isAdmin ? 4 : 3)) { // Date Created
+            $query->orderBy('date_created', $orderDir);
+        } elseif ($orderColumnIndex == ($isAdmin ? 3 : 2)) { // Bid Amount
+            $query->orderBy('bid_amount', $orderDir);
+        } else {
+            $query->orderBy('date_created', 'desc');
+        }
+
+        // Pagination
+        if ($length != -1) {
+            $query->skip($start)->take($length);
+        }
+
+        $bids = $query->get();
+
+        // Transform Data
+        $data = [];
+        $no = $start + 1;
+
+        foreach ($bids as $bid) {
+            $product = $bid->product;
+            if (!$product) continue;
+
+            $realLowestBid = $product->start_bid;
+            $isLeading = $bid->bid_amount == $realLowestBid;
+            $isExpired = \Carbon\Carbon::parse($product->bid_end_datetime)->isPast();
+
+            // Product HTML
+            $productHtml = '<div class="font-bold text-gray-800">' . e($product->name) . '</div>' .
+                '<div class="text-xs text-gray-500 mt-1">' . e($product->category->name ?? 'Uncategorized') . '</div>';
+
+            // Bid Key HTML
+            $bidHtml = 'Rp ' . number_format($bid->bid_amount, 0, ',', '.');
+
+            // Date HTML
+            $dateHtml = '<div class="text-xs text-gray-600 font-medium">' . \Carbon\Carbon::parse($bid->date_created)->format('d M Y') . '</div>' .
+                '<div class="text-[10px] text-gray-400">' . \Carbon\Carbon::parse($bid->date_created)->format('H:i') . '</div>';
+
+            // Time Status HTML
+            if ($isExpired) {
+                $statusHtml = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">Ended</span>';
+            } else {
+                $statusHtml = '<div class="text-xs font-semibold text-emerald-600">' .
+                    \Carbon\Carbon::parse($product->bid_end_datetime)->diffForHumans(null, true) .
+                    '</div>';
+            }
+
+            $row = [
+                'DT_RowIndex' => $no++,
+                'user_name' => $bid->user->name ?? '-', // Admin only
+                'product_html' => $productHtml,
+                'bid_amount_html' => $bidHtml,
+                'date_html' => $dateHtml,
+                'status_html' => $statusHtml,
+                // Raw data for export if needed
+                'product_name' => $product->name,
+                'category_name' => $product->category->name ?? '-',
+                'bid_amount' => $bid->bid_amount,
+                'bid_date' => $bid->date_created,
+            ];
+
+            $data[] = $row;
+        }
+
+        return [
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $data,
+        ];
+    }
+
     // =========================================================================
     // WIN PRODUCTS
     // =========================================================================
@@ -376,10 +509,11 @@ class ProductService
         $query = Product::with(['category', 'quotation', 'winner', 'bids'])
             ->where('bid_end_datetime', '<', now())
             ->whereNotNull('id_winner')
-            ->where('id_winner', '!=', '');
+            ->where('id_winner', '!=', '')
+            ->where('status', 'OK');
 
         if (!$user || !$user->isAdmin()) {
-            $query->where('id_winner', $userId)->where('status', 'OK');
+            $query->where('id_winner', $userId);
         }
 
         if ($status === 'complete') {
@@ -391,5 +525,139 @@ class ProductService
         }
 
         return $query->orderBy('bid_end_datetime', 'desc')->limit(500)->get();
+    }
+
+    /**
+     * Get won products for DataTables (Server-Side).
+     */
+    public function getWinProductsForDataTables(array $input, int $userId): array
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $isAdmin = $user && $user->isAdmin();
+
+        $start = $input['start'] ?? 0;
+        $length = $input['length'] ?? 10;
+        $searchValue = $input['search']['value'] ?? null;
+        $statusFilter = $input['status_filter'] ?? 'all';
+
+        // Query Base
+        $query = Product::with(['category', 'quotation', 'winner', 'bids'])
+            ->where('bid_end_datetime', '<', now())
+            ->whereNotNull('id_winner')
+            ->where('id_winner', '!=', '')
+            ->where('status', 'OK');
+
+        // Role Filter
+        if (!$isAdmin) {
+            $query->where('id_winner', $userId);
+        }
+
+        // Status Filter (Waiting/Complete)
+        if ($statusFilter === 'complete') {
+            $query->whereNotNull('quotation_no')->where('quotation_no', '!=', '');
+        } elseif ($statusFilter === 'waiting') {
+            $query->where(function ($q) {
+                $q->whereNull('quotation_no')->orWhere('quotation_no', '');
+            });
+        }
+
+        $recordsTotal = $query->count();
+
+        // Search
+        if ($searchValue) {
+            $query->where(function ($q) use ($searchValue, $isAdmin) {
+                $q->where('name', 'like', "%{$searchValue}%")
+                    ->orWhere('description', 'like', "%{$searchValue}%")
+                    ->orWhere('NoIDPartNo', 'like', "%{$searchValue}%");
+
+                if ($isAdmin) {
+                    $q->orWhereHas('winner', function ($w) use ($searchValue) {
+                        $w->where('name', 'like', "%{$searchValue}%");
+                    });
+                }
+            });
+        }
+
+        $recordsFiltered = $query->count();
+
+        // Order - Default to latest
+        $query->orderBy('bid_end_datetime', 'desc');
+
+        // Pagination
+        if ($length != -1) {
+            $query->skip($start)->take($length);
+        }
+
+        $products = $query->get();
+        $data = [];
+        $no = $start + 1;
+
+        foreach ($products as $product) {
+            $winnerBid = $product->bids->firstWhere('user_id', $product->id_winner);
+            $winningAmount = $winnerBid ? $winnerBid->bid_amount : ($product->start_bid ?: ($product->regular_price ?: 0));
+            $totalAmount = $winningAmount * ($product->qty ?: 1);
+
+            // --- Build HTML Content for Columns ---
+
+            // Winner Column (Admin only)
+            $winnerHtml = '';
+            if ($isAdmin) {
+                $winnerHtml = '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">' .
+                    e($product->winner->name ?? '-') .
+                    '</span>';
+            }
+
+            // Description Column
+            $descriptionHtml = '<div class="font-bold text-gray-900 mb-1">' . e($product->name) . '</div>' .
+                '<div class="text-xs text-gray-500 line-clamp-2">' . e($product->description ?: '-') . '</div>';
+
+            // Details Column (Qty + Quotation)
+            $quoHtml = '<span class="text-gray-400">No Quotation</span>';
+            if ($product->quotation_no) {
+                $quoUrl = asset('quotation/' . $product->quotation_no);
+                $quoHtml = '<a href="' . $quoUrl . '" target="_blank" class="text-blue-600 hover:text-blue-800 hover:underline font-bold transition-all">' .
+                    e($product->quotation_no) .
+                    '</a>';
+            }
+            $detailsHtml = '<div class="flex flex-col items-center gap-1.5">' .
+                '<span class="px-2 py-0.5 bg-blue-50 text-blue-600 rounded text-[12px] font-bold">QTY: ' . $product->qty . '</span>' .
+                '<div class="text-[10px] font-medium text-gray-400">' . $quoHtml . '</div>' .
+                '</div>';
+
+            // Price Info Column
+            $priceHtml = '<div class="text-xs font-bold text-emerald-600">Rp ' . number_format($winningAmount, 0, ',', '.') . '</div>' .
+                '<div class="text-[10px] text-gray-400">Total: Rp ' . number_format($totalAmount, 0, ',', '.') . '</div>';
+
+            // Status Column
+            $isComplete = $product->quotation_no && $product->quotation_no != '';
+            if ($isComplete) {
+                $statusHtml = '<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-sm">COMPLETE</span>';
+            } else {
+                $statusHtml = '<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-100 shadow-sm animate-pulse">WAITING QUO</span>';
+            }
+
+            $row = [
+                'DT_RowIndex' => $no++,
+                'winner_html' => $winnerHtml,
+                'description_html' => $descriptionHtml,
+                'details_html' => $detailsHtml,
+                'price_html' => $priceHtml,
+                'status_html' => $statusHtml,
+                'status_filter' => $isComplete ? 'complete' : 'waiting',
+
+                // Raw data for simple referencing if needed
+                'name' => $product->name,
+                'winner_name' => $product->winner->name ?? '-',
+            ];
+
+            $data[] = $row;
+        }
+
+        return [
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $data,
+        ];
     }
 }

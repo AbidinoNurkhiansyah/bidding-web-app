@@ -18,10 +18,7 @@
                 {{-- Bids Table --}}
                 @include('partials.my-bids.table')
 
-                {{-- Pagination Links --}}
-                <div class="mt-4 px-4 bg-white border-t border-gray-100 py-3">
-                    {{ $bids->withQueryString()->links() }}
-                </div>
+                {{-- Pagination handled by DataTables --}}
             </div>
         </div>
     </div>

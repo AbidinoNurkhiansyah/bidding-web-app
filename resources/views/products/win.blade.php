@@ -47,80 +47,45 @@
         .dt-buttons {
             display: none !important;
         }
+
+        /* Custom Sort Icons for DataTables */
+        table.dataTable thead>tr>th.sorting,
+        table.dataTable thead>tr>th.sorting_asc,
+        table.dataTable thead>tr>th.sorting_desc {
+            padding-right: 30px !important;
+        }
+
+        table.dataTable thead>tr>th.sorting {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%239ca3af"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/></svg>') !important;
+            background-repeat: no-repeat !important;
+            background-position: center right 10px !important;
+            background-size: 16px 16px !important;
+            cursor: pointer;
+        }
+
+        table.dataTable thead>tr>th.sorting_asc {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%234b5563"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 15l7-7 7 7"/></svg>') !important;
+            background-repeat: no-repeat !important;
+            background-position: center right 10px !important;
+            background-size: 16px 16px !important;
+            cursor: pointer;
+        }
+
+        table.dataTable thead>tr>th.sorting_desc {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%234b5563"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"/></svg>') !important;
+            background-repeat: no-repeat !important;
+            background-position: center right 10px !important;
+            background-size: 16px 16px !important;
+            cursor: pointer;
+        }
+
+        table.dataTable thead>tr>th.sorting_disabled {
+            background-image: none !important;
+            padding-right: 1.5rem !important;
+            cursor: default;
+        }
     </style>
     @endpush
 
-    @push('scripts')
-    <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
-    <script src="{{ asset('vendor/datatables/js/dataTables.js') }}"></script>
-    <script src="{{ asset('vendor/datatables/js/dataTables.tailwindcss.js') }}"></script>
-
-    <!-- DataTables Export Extensions (Local) -->
-    <script src="{{ asset('vendor/datatables/jszip.min.js') }}"></script>
-    <script src="{{ asset('vendor/datatables/buttons/js/dataTables.buttons.js') }}"></script>
-    <script src="{{ asset('vendor/datatables/buttons/js/buttons.html5.min.js') }}"></script>
-
-    <script>
-        (function($) {
-            $(document).ready(function() {
-                try {
-                    const tableWin = $('#tblWinProducts').DataTable({
-                        responsive: true,
-                        pageLength: 10,
-                        autoWidth: false,
-                        language: {
-                            zeroRecords: "No matching records found",
-                            search: "",
-                            searchPlaceholder: "Search products..."
-                        },
-                        dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"l<"hidden"B>f>rt<"flex flex-col sm:flex-row justify-between items-center mt-4 gap-4"ip>',
-                        buttons: [{
-                            extend: 'excelHtml5',
-                            className: 'hidden',
-                            title: 'Win Product List',
-                            filename: function() {
-                                var d = new Date();
-                                var date = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-                                var time = ('0' + d.getHours()).slice(-2) + '-' + ('0' + d.getMinutes()).slice(-2) + '-' + ('0' + d.getSeconds()).slice(-2);
-                                return 'Win Product List - ' + date + '_' + time;
-                            },
-                            exportOptions: {
-                                columns: '.export-col',
-                                format: {
-                                    body: function(data, row, column, node) {
-                                        let text = node.innerText || node.textContent;
-                                        return text.replace(/\s+/g, ' ').trim();
-                                    }
-                                }
-                            },
-                            customize: function(xlsx) {
-                                var sheet = xlsx.xl.worksheets['sheet1.xml'];
-                                $('row c', sheet).attr('s', '51');
-                            }
-                        }],
-                        columnDefs: [{
-                                targets: '.export-col',
-                                visible: false
-                            },
-                            {
-                                targets: '_all',
-                                className: 'dt-head-center'
-                            }
-                        ],
-                        initComplete: function() {
-                            $('.dataTables_filter input').addClass('rounded-lg border-gray-300 bg-gray-50 px-3 py-1.5 focus:ring-blue-500 focus:border-blue-500');
-                            $('.dataTables_length select').addClass('rounded-lg border-gray-300 bg-gray-50 py-1.5 focus:ring-blue-500 focus:border-blue-500');
-                        }
-                    });
-
-                    $('#exportExcelBtn').on('click', function() {
-                        tableWin.button('.buttons-excel').trigger();
-                    });
-                } catch (e) {
-                    console.error("DataTable initialization failed:", e);
-                }
-            });
-        })(jQuery);
-    </script>
-    @endpush
+    @include('products.partials.win-scripts')
 </x-app-layout>

@@ -2,135 +2,98 @@
 <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
 <script src="{{ asset('vendor/datatables/js/dataTables.js') }}"></script>
 <script src="{{ asset('vendor/datatables/js/dataTables.tailwindcss.js') }}"></script>
-
-<!-- DataTables Export Extensions (Local) -->
+<script src="{{ asset('vendor/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script src="{{ asset('vendor/datatables/jszip.min.js') }}"></script>
 <script src="{{ asset('vendor/datatables/buttons/js/dataTables.buttons.js') }}"></script>
 <script src="{{ asset('vendor/datatables/buttons/js/buttons.html5.min.js') }}"></script>
+
 <script>
     (function($) {
         $(document).ready(function() {
-            // Initialize DataTable
+            // Use string comparison to avoid IDE syntax errors
+            const isAdmin = "{{ Auth::user()->isAdmin() ? 'true' : 'false' }}" === "true";
+            const exportUrl = "{{ route('my-bids') }}";
+
+            // Define Columns
+            let columns = [{
+                data: 'DT_RowIndex',
+                name: 'DT_RowIndex',
+                orderable: false,
+                searchable: false,
+                className: 'px-4 py-3 text-center text-gray-400 font-medium'
+            }];
+
+            if (isAdmin) {
+                columns.push({
+                    data: 'user_name',
+                    name: 'user.name',
+                    className: 'px-4 py-3 text-blue-600 font-bold'
+                });
+            }
+
+            columns.push({
+                data: 'product_html',
+                name: 'product.name',
+                className: 'px-4 py-3'
+            }, {
+                data: 'bid_amount_html',
+                name: 'bid_amount',
+                className: 'px-4 py-3 text-right'
+            }, {
+                data: 'date_html',
+                name: 'date_created',
+                className: 'px-4 py-3 text-center'
+            }, {
+                data: 'status_html',
+                name: 'status',
+                className: 'px-4 py-3 text-center'
+            });
+
+            // Initialize DataTables
             const table = $('#myBidsTable').DataTable({
-                responsive: true,
-                stateSave: false, // Disable state save to avoid conflict with server-side params
-                paging: false, // Disable DataTables pagination (Server-side links used)
-                info: false, // Disable DataTables info
-                language: {
-                    search: "",
-                    zeroRecords: "<div class='p-8 text-center text-gray-500'>No history found. <a href='{{ route('products.index') }}' class='text-blue-600 hover:underline'>Start Bidding Now</a></div>",
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: "{{ route('my-bids') }}",
+                    data: function(d) {
+                        // Add any custom filters here if needed
+                    }
                 },
-                // Custom DOM: Replace default filter with custom placeholder
-                dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"<"#customSearchPlaceholder"><"hidden"B>>rt',
-                buttons: [{
-                    extend: 'excelHtml5',
-                    className: 'buttons-excel', // Class to trigger from external button
-                    title: 'My Bidding Activities',
-                    filename: function() {
-                        var d = new Date();
-                        var date = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-                        var time = ('0' + d.getHours()).slice(-2) + '-' + ('0' + d.getMinutes()).slice(-2) + '-' + ('0' + d.getSeconds()).slice(-2);
-                        return 'My Bidding Activities - ' + date + '_' + time;
-                    },
-                    exportOptions: {
-                        columns: '.export-col', // Select ALL columns with this class, even hidden ones
-                        format: {
-                            body: function(data, row, column, node) {
-                                // 1. Strip HTML tags
-                                let plainText = data;
-                                if (typeof data === 'string') {
-                                    plainText = data.replace(/<[^>]+>/g, '').trim();
-                                }
-                                return plainText;
-                            }
-                        }
-                    },
-                    customize: function(xlsx) {
-                        var sheet = xlsx.xl.worksheets['sheet1.xml'];
-                        $('row c', sheet).attr('s', '51');
-                    }
-                }],
-                columnDefs: [{
-                        targets: 'excel-col', // Hide excel columns on web
-                        visible: false
-                    },
-                    {
-                        className: "dt-head-center",
-                        targets: "_all"
-                    }
-                ],
+                columns: columns,
+                stateSave: false,
+                responsive: true,
+                order: [
+                    [isAdmin ? 4 : 3, 'desc']
+                ], // Default sort by Date Created
+                language: {
+                    processing: '<div class="flex justify-center"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div></div>',
+                    emptyTable: "No bids found.",
+                    zeroRecords: "No matching bids found.",
+                    lengthMenu: '<span class="text-sm text-gray-600 font-medium">_MENU_</span>'
+                },
+                dom: '<"flex flex-col md:flex-row justify-between items-center mb-4 gap-4"<"w-full md:w-auto"l><"w-full md:w-auto"f>>rt<"flex flex-col md:flex-row justify-between items-center mt-4 gap-4"ip>',
                 initComplete: function() {
-                    // Hide spinner
                     $('#loadingSpinner').addClass('hidden');
-                    // Show table
-                    $('#tableWrapper').removeClass('hidden');
-                    // Fade in table
-                    setTimeout(function() {
-                        $('#tableWrapper').removeClass('opacity-0');
-                    }, 50);
+                    $('#tableWrapper').removeClass('hidden').removeClass('opacity-0');
 
-                    // --- SERVER-SIDE SEARCH WITH DEBOUNCE ---
-                    let currentSearch = '{{ request("search") }}';
-                    let searchHTML = `
-                        <div class="dataTables_filter">
-                            <input type="search" id="myBidsSearch" class="form-input block w-full sm:w-64 rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-1.5 px-3 shadow-sm placeholder-gray-400 text-sm" placeholder="Type to search..." value="${currentSearch}">
-                        </div>
-                    `;
-
-                    $('#customSearchPlaceholder').html(searchHTML);
-
-                    let searchInput = $('#myBidsSearch');
-                    let debounceTimer;
-
-                    // Function to redirect/reload page
-                    function performSearch(val) {
-                        let url = new URL(window.location.href);
-
-                        if (val) {
-                            url.searchParams.set('search', val);
-                            url.searchParams.delete('page'); // Reset to page 1
-                        } else {
-                            url.searchParams.delete('search');
-                        }
-
-                        window.location.href = url.toString();
-                    }
-
-                    // 1. Auto-Trigger on Typing (Debounce 800ms)
-                    searchInput.on('input', function() {
-                        clearTimeout(debounceTimer);
-                        let val = $(this).val();
-
-                        debounceTimer = setTimeout(function() {
-                            performSearch(val);
-                        }, 800);
-                    });
-
-                    // 2. Immediate Trigger on Enter
-                    searchInput.on('keydown', function(e) {
-                        if (e.key === 'Enter' || e.keyCode === 13) {
-                            clearTimeout(debounceTimer);
-                            performSearch($(this).val());
-                        }
-                    });
-
-                    // 3. Auto-Focus Restore Logic
-                    if (currentSearch) {
-                        setTimeout(function() {
-                            searchInput.focus();
-                            let val = searchInput.val();
-                            searchInput.val('').val(val);
-                        }, 100);
-                    }
+                    // Style the search input
+                    $('.dataTables_filter input').addClass('rounded-lg border-gray-300 bg-gray-50 px-3 py-1.5 focus:ring-blue-500 focus:border-blue-500 w-full md:w-64');
+                    $('.dataTables_length select').addClass('rounded-lg border-gray-300 bg-gray-50 py-1.5 focus:ring-blue-500 focus:border-blue-500');
                 }
             });
 
-            // Trigger Export via external button (Server-side)
-            $('#exportExcelBtn').on('click', function() {
-                let params = new URLSearchParams(window.location.search);
-                params.set('export', 'excel');
-                window.location.href = window.location.pathname + "?" + params.toString();
+            // Handle Export Button
+            $('#exportExcelBtn').on('click', function(e) {
+                e.preventDefault();
+                const searchTerm = table.search();
+                const url = new URL(exportUrl, window.location.origin);
+                url.searchParams.set('export', 'excel');
+                if (searchTerm) {
+                    url.searchParams.set('search', searchTerm);
+                }
+                window.location.href = url.toString();
             });
+
         });
     })(jQuery);
 </script>
