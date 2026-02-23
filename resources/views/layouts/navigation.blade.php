@@ -3,6 +3,7 @@
     $unbiddenCount = 0;
     $waitingQuotationCount = 0;
     $newQuotationCount = 0;
+
     if(Auth::check()) {
     $userId = Auth::id();
     $isAdmin = Auth::user()->isAdmin();
@@ -10,7 +11,7 @@
     // Count for Products (New unbidden items for Suppliers)
     if (!$isAdmin) {
     $unbiddenCount = \Illuminate\Support\Facades\Cache::remember('unbidden_count_' . $userId, 60, function() use ($userId) {
-    return \App\Models\Product::where('bid_end_datetime', '>', Carbon\Carbon::now())
+    return \App\Models\Product::where('bid_end_datetime', '>', now())
     ->whereDoesntHave('bids', function($query) use ($userId){
     $query->where('user_id', $userId);
     })
@@ -20,9 +21,10 @@
 
     // Count for Win Product (Waiting Quotation)
     $waitingQuotationCount = \Illuminate\Support\Facades\Cache::remember('waiting_quo_count_' . $userId . '_' . ($isAdmin ? 'admin' : 'user'), 30, function() use ($userId, $isAdmin) {
-    $q = \App\Models\Product::where('bid_end_datetime', '<', \Carbon\Carbon::now())
+    $q = \App\Models\Product::where('bid_end_datetime', '<', now())
         ->whereNotNull('id_winner')
         ->where('id_winner', '!=', '')
+        ->where('status', 'OK') // Ensure status is OK
         ->where(function($sub) {
         $sub->whereNull('quotation_no')->orWhere('quotation_no', '');
         });
@@ -37,11 +39,7 @@
         // Count for Quotation (New status for Admin)
         if ($isAdmin) {
         $newQuotationCount = \Illuminate\Support\Facades\Cache::remember('new_quotation_count_admin', 60, function() {
-        return \App\Models\Quotation::where('status', 'NEW')
-        ->orderBy('date_created', 'desc')
-        ->limit(500)
-        ->get()
-        ->count();
+        return \App\Models\Quotation::where('status', 'NEW')->count();
         });
         }
         }
