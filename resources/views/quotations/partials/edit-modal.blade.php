@@ -1,4 +1,4 @@
-<x-modal name="edit-quotation" :show="$errors->hasAny(['quotation_no', 'product_ids', 'myfile', 'po_no', 'status', 'po_file']) && old('_method') == 'PATCH'" centered focusable maxWidth="xl">
+<x-modal name="edit-quotation" :show="$errors->hasAny(['quotation_no', 'product_ids', 'myfile', 'po_no', 'status', 'po_file']) && old('_method') == 'PATCH'" centered focusable maxWidth="4xl">
     @php
     $userId = Auth::id();
     $user = Auth::user();
@@ -11,13 +11,8 @@
         selectedProductIds: {{ json_encode(old('product_ids', [])) }},
         status: '{{ old('status', 'NEW') }}',
         poNo: '{{ old('po_no', '') }}',
+        prNo: '{{ old('PR_No', '') }}',
         search: '',
-        generatePO() {
-            const date = new Date();
-            const yearSuffix = date.getFullYear().toString().slice(-2);
-            const random = Math.floor(1000 + Math.random() * 9000);
-            this.poNo = `${yearSuffix}${random}`;
-        }
     }" x-on:set-edit-data.window="
         quotationId = $event.detail.id; 
         quotationNo = $event.detail.no; 
@@ -25,6 +20,7 @@
         selectedProductIds = $event.detail.productIds;
         status = $event.detail.status;
         poNo = $event.detail.po_no;
+        prNo = $event.detail.pr_no || '';
         search = '';
     ">
         <div class="flex justify-between items-center mb-4 pb-3 border-b border-gray-100">
@@ -140,16 +136,21 @@
                     @endif
 
                     @if($isAdmin)
-                    <!-- Admin-only: PO Section -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-emerald-50/40 rounded-2xl border border-emerald-100 shadow-sm relative overflow-hidden">
+                    <!-- Admin-only: PO & PR Section -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-emerald-50/40 rounded-2xl border border-emerald-100 shadow-sm relative overflow-hidden">
                         <div class="absolute top-0 left-0 w-1 h-full bg-emerald-600"></div>
+
+                        <!-- PR No -->
+                        <div class="col-span-1">
+                            <x-input-label for="edit_pr_no" :value="__('PR No')" class="text-[9px] font-black uppercase tracking-widest text-emerald-600 mb-1" />
+                            <x-text-input id="edit_pr_no" name="PR_No" type="text" class="block w-full bg-white border-emerald-200 h-9 text-[11px] font-bold rounded-lg shadow-none focus:ring-4 focus:ring-emerald-500/10" x-model="prNo" />
+                        </div>
 
                         <!-- PO No -->
                         <div class="col-span-1">
                             <x-input-label for="edit_po_no" :value="__('PO No')" class="text-[9px] font-black uppercase tracking-widest text-emerald-600 mb-1" />
                             <div class="flex gap-1.5">
                                 <x-text-input id="edit_po_no" name="po_no" type="text" class="block w-full bg-white border-emerald-200 h-9 text-[11px] font-bold rounded-lg shadow-none focus:ring-4 focus:ring-emerald-500/10" x-model="poNo" />
-                                <button type="button" @click="generatePO()" class="px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[8px] font-black uppercase transition-all shadow-sm active:scale-95 shrink-0">RND</button>
                             </div>
                         </div>
 
