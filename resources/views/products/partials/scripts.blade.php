@@ -98,7 +98,7 @@
                 },
                 {
                     data: 'name',
-                    className: 'px-3 py-3 text-center'
+                    className: 'px-3 py-3'
                 },
                 {
                     data: 'qty',
@@ -123,13 +123,13 @@
 
             columns.push({
                 data: 'bid_amount',
-                className: 'px-3 py-3 text-center'
+                className: 'px-3 py-3 text-right'
             });
 
             if (isAdmin) {
                 columns.push({
                     data: 'regular_price',
-                    className: 'px-3 py-3 text-center'
+                    className: 'px-3 py-3 text-right'
                 });
             }
 
@@ -188,17 +188,18 @@
                 responsive: true,
                 stateSave: false,
                 searching: false,
-                lengthChange: false,
+                lengthChange: true,
+                lengthMenu: [10, 25, 50, 100],
                 pageLength: 10,
                 language: {
                     zeroRecords: '<div class="p-4 text-center text-gray-500">No products found</div>',
-                    processing: '<div class="p-4 text-center text-blue-500 font-medium">Loading data...</div>'
+                    lengthMenu: '<span class="text-sm text-gray-600 font-medium">_MENU_</span>',
                 },
                 columnDefs: [{
                     className: 'dt-head-center',
                     targets: '_all'
                 }],
-                dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"<"#customSearchPlaceholder"><"hidden"B>>rt<"flex justify-between items-center mt-4 px-4 pb-4"ip>',
+                dom: '<"flex flex-row justify-between items-center mb-4 gap-2 flex-wrap"<"flex flex-row items-center gap-4"<"w-auto"l><"#customSearchPlaceholder">><"hidden"B>>rt<"flex flex-col md:flex-row justify-between items-center mt-4 px-4 pb-4 gap-4"ip>',
                 buttons: [{
                     extend: 'excelHtml5',
                     className: 'hidden',
@@ -223,6 +224,9 @@
                         '<input type="search" id="myServerSearch" class="form-input block w-full sm:w-64 rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-1.5 px-3 shadow-sm placeholder-gray-400 text-sm" placeholder="Type to search..." value="' + currentSearchTerm + '">' +
                         '</div>';
                     $('#customSearchPlaceholder').html(searchHTML);
+
+                    // Style the length menu drop-down
+                    $('.dataTables_length select').addClass('rounded-lg border-gray-300 bg-gray-50 py-1.5 pr-8 pl-3 focus:ring-blue-500 focus:border-blue-500 text-sm shadow-sm').css('min-width', '70px');
 
                     var searchInput = $('#myServerSearch');
                     var debounceTimer;

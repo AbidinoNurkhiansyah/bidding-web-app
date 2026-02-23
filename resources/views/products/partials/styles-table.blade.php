@@ -32,15 +32,41 @@
         vertical-align: middle;
     }
 
-    /* Hide the ugly default sort icons and use something custom if needed, or stick to default but clean it up */
-    table.dataTable thead .sorting:before,
-    table.dataTable thead .sorting_asc:before,
-    table.dataTable thead .sorting_desc:before,
-    table.dataTable thead .sorting:after,
-    table.dataTable thead .sorting_asc:after,
-    table.dataTable thead .sorting_desc:after {
-        bottom: 0.5rem;
-        opacity: 0.4;
+    /* Custom Sort Icons for DataTables */
+    table.dataTable thead>tr>th.sorting,
+    table.dataTable thead>tr>th.sorting_asc,
+    table.dataTable thead>tr>th.sorting_desc {
+        padding-right: 30px !important;
+    }
+
+    table.dataTable thead>tr>th.sorting {
+        background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%239ca3af"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/></svg>') !important;
+        background-repeat: no-repeat !important;
+        background-position: center right 10px !important;
+        background-size: 16px 16px !important;
+        cursor: pointer;
+    }
+
+    table.dataTable thead>tr>th.sorting_asc {
+        background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%234b5563"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 15l7-7 7 7"/></svg>') !important;
+        background-repeat: no-repeat !important;
+        background-position: center right 10px !important;
+        background-size: 16px 16px !important;
+        cursor: pointer;
+    }
+
+    table.dataTable thead>tr>th.sorting_desc {
+        background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%234b5563"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"/></svg>') !important;
+        background-repeat: no-repeat !important;
+        background-position: center right 10px !important;
+        background-size: 16px 16px !important;
+        cursor: pointer;
+    }
+
+    table.dataTable thead>tr>th.sorting_disabled {
+        background-image: none !important;
+        padding-right: 1.5rem !important;
+        cursor: default;
     }
 
     /* Aggressive vertical compression for modals on mobile */

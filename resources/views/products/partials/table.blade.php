@@ -7,7 +7,7 @@
         <thead class="text-[10px] text-gray-600 uppercase bg-gray-100 tracking-wider">
             <tr>
                 <th scope="col" class="px-3 py-3 text-center w-8 font-semibold">No</th>
-                <th scope="col" class="px-3 py-3 text-center font-semibold">Product Name</th>
+                <th scope="col" class="px-3 py-3 font-semibold">Product Name</th>
                 <th scope="col" class="px-3 py-3 text-center font-semibold">Qty</th>
                 <th scope="col" class="px-3 py-3 text-center font-semibold">OEM</th>
 
@@ -16,7 +16,7 @@
                 <th scope="col" class="px-3 py-3 text-center font-semibold">Status</th>
                 @endif
 
-                <th scope="col" class="px-3 py-3 text-center font-semibold">
+                <th scope="col" class="px-3 py-3 text-right font-semibold">
                     @if(Auth::user()->isAdmin())
                     current bid
                     @else
@@ -24,7 +24,7 @@
                     @endif
                 </th>
                 @if(Auth::user()->isAdmin())
-                <th scope="col" class="px-3 py-3 text-center font-semibold">Regular Price</th>
+                <th scope="col" class="px-3 py-3 text-right font-semibold">Regular Price</th>
                 @endif
                 <th scope="col" class="px-3 py-3 text-center font-semibold">end date</th>
 
