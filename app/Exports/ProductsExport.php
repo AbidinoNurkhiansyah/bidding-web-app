@@ -92,11 +92,6 @@ class ProductsExport implements FromQuery, WithHeadings, WithMapping, WithEvents
             'Created Date'
         ];
 
-        if ($this->user && $this->user->isAdmin()) {
-            $headers[] = 'Winner';
-            $headers[] = 'Current High Bid';
-        }
-
         return $headers;
     }
 
@@ -127,8 +122,6 @@ class ProductsExport implements FromQuery, WithHeadings, WithMapping, WithEvents
         ];
 
         if ($this->user && $this->user->isAdmin()) {
-            $row[] = $product->winner ? $product->winner->name : '-';
-
             $currentBid = $product->start_bid;
             if ($currentBid == 0 && $product->bids->isNotEmpty()) {
                 $currentBid = $product->bids->min('bid_amount');
@@ -136,22 +129,33 @@ class ProductsExport implements FromQuery, WithHeadings, WithMapping, WithEvents
             if ($currentBid === 0 || $currentBid === '0' || $currentBid === 0.0) {
                 $currentBid = '0';
             }
-            $row[] = $currentBid;
         }
 
         return $row;
     }
 
-    /**
-     * @return array
-     */
     public function registerEvents(): array
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
+                // Set default alignment for all cells to CENTER
                 $cellRange = $event->sheet->getDelegate()->calculateWorksheetDimension();
                 $event->sheet->getDelegate()->getStyle($cellRange)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                 $event->sheet->getDelegate()->getStyle($cellRange)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+
+                // Product Name (Column A) = LEFT
+                $lastRow = $event->sheet->getDelegate()->getHighestRow();
+                $event->sheet->getDelegate()->getStyle('A1:A' . $lastRow)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_LEFT);
+
+                // Start Bid (Column H) and Regular Price (Column I) = RIGHT
+                $event->sheet->getDelegate()->getStyle('H1:I' . $lastRow)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
+
+                // Make Header Bold
+                $event->sheet->getDelegate()->getStyle('A1:K1')->getFont()->setBold(true);
+
+                // Reset specific Headers back to CENTER (if needed since they were affected by column rules)
+                $event->sheet->getDelegate()->getStyle('A1')->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_LEFT);
+                $event->sheet->getDelegate()->getStyle('H1')->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
             },
         ];
     }

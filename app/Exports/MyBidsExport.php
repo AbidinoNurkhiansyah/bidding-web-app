@@ -115,16 +115,54 @@ class MyBidsExport implements FromCollection, WithHeadings, WithMapping, WithSty
 
     public function styles(Worksheet $sheet)
     {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $isAdmin = $user && $user->isAdmin();
+
+        // Admin: Product Name is Col C, Bid is Col E
+        // User: Product Name is Col B, Bid is Col D
+        $productCol = $isAdmin ? 'C' : 'B';
+        $bidCol = $isAdmin ? 'E' : 'D';
+
         return [
-            // Center align all columns
+            // Center align all columns by default
             'A:Z' => [
                 'alignment' => [
                     'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
                     'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
                 ],
             ],
-            // Bold header
-            1 => ['font' => ['bold' => true]],
+            // Product Name Left
+            $productCol => [
+                'alignment' => [
+                    'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_LEFT,
+                ],
+            ],
+            // Bid Amount Right
+            $bidCol => [
+                'alignment' => [
+                    'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT,
+                ],
+            ],
+            // Bold & Centered Header (Default)
+            1 => [
+                'font' => ['bold' => true],
+                'alignment' => [
+                    'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
+                ],
+            ],
+            // Product Name Header Left
+            $productCol . '1' => [
+                'alignment' => [
+                    'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_LEFT,
+                ],
+            ],
+            // Bid Amount Header Right
+            $bidCol . '1' => [
+                'alignment' => [
+                    'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT,
+                ],
+            ],
         ];
     }
 
