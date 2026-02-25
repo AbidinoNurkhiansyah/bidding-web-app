@@ -28,7 +28,7 @@
             <!-- Doc Number -->
             <div>
                 <x-input-label for="edit_doc_no" :value="__('No ID / Part No')" />
-                <x-text-input id="edit_doc_no" class="block mt-1 w-full text-sm" type="text" name="no_id_part_no" :value="old('no_id_part_no', $product->NoIDPartNo)" required />
+                <x-text-input id="edit_doc_no" class="block mt-1 w-full text-sm" type="text" name="no_id_part_no" :value="old('no_id_part_no', $product->NoIDPartNo)" />
                 <x-input-error :messages="$errors->get('no_id_part_no')" class="mt-2" />
             </div>
 
@@ -86,7 +86,7 @@
     <div class="mt-2">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Left Column: File Upload -->
-            <div class="space-y-4">
+            <div class="space-y-2">
                 <div>
                     @if($product->quo_temp)
                     <div class="mt-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
@@ -101,6 +101,31 @@
                     </div>
                     @endif
                 </div>
+                <!-- Prices -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <x-input-label for="edit_start_bid_display" :value="__('Start Bid')" />
+                        <x-text-input id="edit_start_bid_display" class="block mt-1 w-full text-sm" type="text" oninput="formatCurrencyDisplay(this, 'edit_start_bid')" value="{{ old('start_bid', $product->start_bid) ? number_format(old('start_bid', $product->start_bid), 0, ',', '.') : '' }}" required />
+                        <input type="hidden" name="start_bid" id="edit_start_bid" value="{{ old('start_bid', $product->start_bid) }}">
+                        <x-input-error :messages="$errors->get('start_bid')" class="mt-2" />
+                    </div>
+                    <div>
+                        <x-input-label for="edit_regular_price_display" :value="__('Regular Bid')" />
+                        <x-text-input id="edit_regular_price_display" class="block mt-1 w-full text-sm" type="text" oninput="formatCurrencyDisplay(this, 'edit_regular_price')" value="{{ old('regular_price', $product->regular_price) ? number_format(old('regular_price', $product->regular_price), 0, ',', '.') : '' }}" required />
+                        <input type="hidden" name="regular_price" id="edit_regular_price" value="{{ old('regular_price', $product->regular_price) }}">
+                        <x-input-error :messages="$errors->get('regular_price')" class="mt-2" />
+                    </div>
+                </div>
+
+                <script>
+                    if (typeof window.formatCurrencyDisplay !== 'function') {
+                        window.formatCurrencyDisplay = function(input, hiddenId) {
+                            let value = input.value.replace(/[^0-9]/g, '');
+                            document.getElementById(hiddenId).value = value;
+                            input.value = value ? parseInt(value, 10).toLocaleString('id-ID') : '';
+                        };
+                    }
+                </script>
             </div>
 
             <!-- Right Column: Status, Quotation No, Winner -->

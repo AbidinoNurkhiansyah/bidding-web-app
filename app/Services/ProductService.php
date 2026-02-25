@@ -106,6 +106,7 @@ class ProductService
             'action' => '',
             'can_edit' => $isAdmin,
             'edit_url' => route('products.edit', $product),
+            'duplicate_url' => route('products.duplicate', $product),
             'delete_url' => route('products.destroy', $product),
             'csrf_token' => csrf_token(),
         ];
@@ -251,12 +252,33 @@ class ProductService
             'category_id' => $data['category_id'],
             'name' => $data['item_name'],
             'description' => $data['item_description'],
-            'NoIDPartNo' => $data['no_id_part_no'],
+            'NoIDPartNo' => $data['no_id_part_no'] ?? '',
             'qty' => $data['qty'],
-            'oem' => $data['oem'] ?? null,
+            'oem' => $data['oem'] ?? '',
             'date_created' => now(),
             'bid_end_datetime' => $data['bid_end_datetime'],
             'start_bid' => 0,
+            'status' => 'NEW',
+        ]);
+    }
+
+    /**
+     * Duplicate a product.
+     */
+    public function duplicateProduct(Product $product): Product
+    {
+        return $this->repository->create([
+            'category_id' => $product->category_id,
+            'name' => $product->name,
+            'qty' => $product->qty,
+            'oem' => $product->oem,
+            'description' => $product->description,
+            'start_bid' => $product->start_bid,
+            'regular_price' => $product->regular_price,
+            'id_winner' => $product->id_winner,
+            'NoIDPartNo' => $product->NoIDPartNo,
+            'date_created' => now(),
+            'bid_end_datetime' => now(),
             'status' => 'NEW',
         ]);
     }
@@ -270,11 +292,18 @@ class ProductService
             'category_id' => $data['category_id'],
             'name' => $data['item_name'],
             'description' => $data['item_description'],
-            'NoIDPartNo' => $data['no_id_part_no'],
+            'NoIDPartNo' => $data['no_id_part_no'] ?? '',
             'qty' => $data['qty'],
-            'oem' => $data['oem'] ?? null,
+            'oem' => $data['oem'] ?? '',
             'bid_end_datetime' => $data['bid_end_datetime'],
         ];
+
+        if (array_key_exists('start_bid', $data)) {
+            $updateData['start_bid'] = $data['start_bid'] ?? 0;
+        }
+        if (array_key_exists('regular_price', $data)) {
+            $updateData['regular_price'] = $data['regular_price'] ?? 0;
+        }
 
         // Admin-only fields
         if (isset($data['status'])) {
@@ -284,7 +313,7 @@ class ProductService
             $updateData['quotation_no'] = $data['quotation_no'] ?: '';
         }
         if (array_key_exists('id_winner', $data)) {
-            $updateData['id_winner'] = $data['id_winner'] ?: null;
+            $updateData['id_winner'] = empty($data['id_winner']) ? 0 : (int) $data['id_winner'];
         }
 
         // Handle file upload

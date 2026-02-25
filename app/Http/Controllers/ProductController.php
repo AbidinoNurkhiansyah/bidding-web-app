@@ -233,13 +233,15 @@ class ProductController extends Controller
             'category_id' => 'required',
             'item_name' => 'required',
             'item_description' => 'required',
-            'no_id_part_no' => 'required',
+            'no_id_part_no' => 'nullable',
             'qty' => 'required|numeric|min:1',
             'bid_end_datetime' => 'required|date',
             'status' => 'nullable|in:NEW,OK,CLOSED',
             'quotation_no' => 'nullable|string',
             'id_winner' => 'nullable|string',
             'quo_temp' => 'nullable|file|mimes:pdf|max:10240',
+            'start_bid' => 'nullable|numeric|min:0',
+            'regular_price' => 'nullable|numeric|min:0',
         ]);
 
         $this->productService->updateProduct(
@@ -256,13 +258,30 @@ class ProductController extends Controller
         return redirect()->route('products.index', $redirectParams)->with('success', 'Product updated successfully');
     }
 
-    public function destroy(Product $product)
+    public function duplicate(Product $product)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        if (!$user || !$user->isAdmin()) abort(403);
+
+        $this->productService->duplicateProduct($product);
+
+        return redirect()->route('products.index', ['filter' => 'finish'])->with('success', 'Product repeated for bidding successfully');
+    }
+
+    public function destroy(Request $request, Product $product)
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
         if (!$user || !$user->isAdmin()) abort(403);
 
         $this->productService->deleteProduct($product);
-        return redirect()->route('products.index')->with('success', 'Product deleted successfully');
+
+        $redirectParams = [];
+        if ($request->filled('filter')) {
+            $redirectParams['filter'] = $request->filter;
+        }
+
+        return redirect()->route('products.index', $redirectParams)->with('success', 'Product deleted successfully');
     }
 }

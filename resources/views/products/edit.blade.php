@@ -13,10 +13,32 @@
                         @csrf
                         @method('PUT')
 
-                        {{-- Hidden field for start_bid as per requirement "pasti 0" --}}
-                        <input type="hidden" name="start_bid" value="0">
-
                         <div class="space-y-6">
+                            <!-- Prices (2 columns) -->
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <x-input-label for="start_bid_display" :value="__('Start Bid')" />
+                                    <x-text-input id="start_bid_display" class="block mt-1 w-full rounded-lg" type="text" oninput="formatCurrencyDisplay(this, 'start_bid')" value="{{ old('start_bid', $product->start_bid) ? number_format(old('start_bid', $product->start_bid), 0, ',', '.') : '' }}" required />
+                                    <input type="hidden" name="start_bid" id="start_bid" value="{{ old('start_bid', $product->start_bid) }}">
+                                    <x-input-error :messages="$errors->get('start_bid')" class="mt-2" />
+                                </div>
+                                <div>
+                                    <x-input-label for="regular_price_display" :value="__('Regular Bid')" />
+                                    <x-text-input id="regular_price_display" class="block mt-1 w-full rounded-lg" type="text" oninput="formatCurrencyDisplay(this, 'regular_price')" value="{{ old('regular_price', $product->regular_price) ? number_format(old('regular_price', $product->regular_price), 0, ',', '.') : '' }}" required />
+                                    <input type="hidden" name="regular_price" id="regular_price" value="{{ old('regular_price', $product->regular_price) }}">
+                                    <x-input-error :messages="$errors->get('regular_price')" class="mt-2" />
+                                </div>
+                            </div>
+
+                            <script>
+                                if (typeof window.formatCurrencyDisplay !== 'function') {
+                                    window.formatCurrencyDisplay = function(input, hiddenId) {
+                                        let value = input.value.replace(/[^0-9]/g, '');
+                                        document.getElementById(hiddenId).value = value;
+                                        input.value = value ? parseInt(value, 10).toLocaleString('id-ID') : '';
+                                    };
+                                }
+                            </script>
                             <!-- Category -->
                             <div>
                                 <x-input-label for="category_id" :value="__('Category')" />
@@ -39,7 +61,7 @@
                             <!-- Document Number -->
                             <div>
                                 <x-input-label for="doc_no" :value="__('No ID / Part No')" />
-                                <x-text-input id="doc_no" class="block mt-1 w-full rounded-lg font-mono text-gray-600" type="text" name="no_id_part_no" :value="old('no_id_part_no', $product->NoIDPartNo)" required />
+                                <x-text-input id="doc_no" class="block mt-1 w-full rounded-lg font-mono text-gray-600" type="text" name="no_id_part_no" :value="old('no_id_part_no', $product->NoIDPartNo)" />
                                 <x-input-error :messages="$errors->get('no_id_part_no')" class="mt-2" />
                             </div>
 
