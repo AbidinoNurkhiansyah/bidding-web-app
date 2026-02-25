@@ -62,7 +62,7 @@
                 e.stopPropagation();
                 var url = $(this).data('url');
                 var currentParams = new URLSearchParams(window.location.search);
-                var currentFilter = currentParams.get('filter');
+                var currentFilter = currentParams.get('filter') || 'active';
                 if (currentFilter) {
                     url += (url.indexOf('?') !== -1 ? '&' : '?') + 'filter=' + currentFilter;
                 }
@@ -151,9 +151,18 @@
                             '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />' +
                             '</svg>' +
                             '</a>' +
+                            '<form action="' + row.duplicate_url + '" method="POST" class="inline duplicate-form">' +
+                            '<input type="hidden" name="_token" value="' + row.csrf_token + '">' +
+                            '<button type="button" class="duplicate-btn p-1 text-green-600 hover:text-green-800 transition-colors" title="Repeat Bidding">' +
+                            '<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">' +
+                            '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />' +
+                            '</svg>' +
+                            '</button>' +
+                            '</form>' +
                             '<form action="' + row.delete_url + '" method="POST" class="inline delete-form">' +
                             '<input type="hidden" name="_token" value="' + row.csrf_token + '">' +
                             '<input type="hidden" name="_method" value="DELETE">' +
+                            '<input type="hidden" name="filter" value="' + (new URLSearchParams(window.location.search).get('filter') || 'active') + '">' +
                             '<button type="button" class="delete-btn p-1 text-red-600 hover:text-red-800 transition-colors" title="Delete">' +
                             '<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">' +
                             '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />' +
@@ -283,7 +292,29 @@
                     showCancelButton: true,
                     confirmButtonColor: '#3085d6',
                     cancelButtonColor: '#d33',
-                    confirmButtonText: 'Yes, delete it!'
+                    confirmButtonText: 'Yes, delete it!',
+                    reverseButtons: true
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            });
+
+            // SweetAlert2 Duplicate Confirmation
+            $(document).on('click', '.duplicate-btn', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var form = $(this).closest('form');
+                Swal.fire({
+                    title: 'Repeat Bidding?',
+                    text: "The new product will be created for a repeated bidding process.",
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#10b981',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: 'Yes, repeat!',
+                    reverseButtons: true
                 }).then(function(result) {
                     if (result.isConfirmed) {
                         form.submit();

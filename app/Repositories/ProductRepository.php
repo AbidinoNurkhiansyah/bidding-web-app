@@ -76,14 +76,25 @@ class ProductRepository implements ProductRepositoryInterface
         if ($order) {
             $columnIndex = $order['column'];
             $columnDir = $order['dir'];
-            $columnName = $columnMap[$columnIndex] ?? 'bid_end_datetime';
+            $columnName = $columnMap[$columnIndex] ?? null;
 
             $sortable = ['name', 'qty', 'oem', 'date_created', 'status', 'regular_price', 'bid_end_datetime', 'start_bid'];
-            if (in_array($columnName, $sortable)) {
+            if ($columnName && in_array($columnName, $sortable)) {
                 $query->orderBy($columnName, $columnDir);
+            } else {
+                // Default sorting if order parameter is invalid/not sortable
+                if ($filter === 'finish') {
+                    $query->orderBy('date_created', 'desc');
+                } elseif ($filter === 'all') {
+                    $query->orderBy('bid_end_datetime', 'desc');
+                } else {
+                    $query->orderBy('bid_end_datetime', 'asc');
+                }
             }
         } else {
-            if ($filter === 'finish' || $filter === 'all') {
+            if ($filter === 'finish') {
+                $query->orderBy('date_created', 'desc');
+            } elseif ($filter === 'all') {
                 $query->orderBy('bid_end_datetime', 'desc');
             } else {
                 $query->orderBy('bid_end_datetime', 'asc');
