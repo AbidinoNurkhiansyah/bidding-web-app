@@ -70,7 +70,7 @@
                         <div class="h-48 overflow-y-auto p-3 custom-scrollbar bg-gray-50/30">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 @forelse($products as $product)
-                                <div x-show="'{{ addslashes($product->name) }}'.toLowerCase().includes(search.toLowerCase()) || '{{ $product->id }}'.includes(search)" class="relative h-full">
+                                <div x-show="String(@js($product->name)).toLowerCase().includes(search.toLowerCase()) || String(@js($product->id)).includes(search)" class="relative h-full">
                                     <label class="flex items-start p-2.5 cursor-pointer transition-all hover:bg-blue-50/30 hover:border-blue-200 group h-full max-w-full overflow-hidden">
                                         <input type="checkbox" name="product_ids[]" value="{{ $product->id }}"
                                             x-on:change="if($el.checked) { selectedProductIds.push({{ $product->id }}) } else { selectedProductIds = selectedProductIds.filter(id => id !== {{ $product->id }}) }"

@@ -107,9 +107,9 @@
                                 @endphp
 
                                 @foreach($allPossibleProducts as $product)
-                                <div x-show="(selectedProductIds.includes({{ $product->id }}) || '{{ $product->quotation_no }}' == '') && 
-                                              ('{{ addslashes($product->name) }}'.toLowerCase().includes(search.toLowerCase()) || 
-                                               '{{ $product->id }}'.includes(search))"
+                                <div x-show="(selectedProductIds.includes({{ $product->id }}) || String(@js($product->quotation_no)) == '') && 
+                                              (String(@js($product->name)).toLowerCase().includes(search.toLowerCase()) || 
+                                               String(@js($product->id)).includes(search))"
                                     class="relative h-full">
                                     <label class="flex items-start p-2.5 cursor-pointer transition-all hover:bg-blue-50/30 hover:border-blue-200 group h-full max-w-full overflow-hidden">
                                         <input type="checkbox" name="product_ids[]" value="{{ $product->id }}"
