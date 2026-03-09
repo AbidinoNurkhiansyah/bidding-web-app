@@ -663,7 +663,7 @@ class ProductService
             if ($isComplete) {
                 $statusHtml = '<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-sm">COMPLETE</span>';
             } else {
-                $statusHtml = '<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-100 shadow-sm animate-pulse">WAITING QUO</span>';
+                $statusHtml = '<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-100 shadow-sm animate-pulse">WAITING</span>';
             }
 
             $row = [
