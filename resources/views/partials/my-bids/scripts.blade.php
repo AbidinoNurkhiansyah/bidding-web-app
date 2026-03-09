@@ -34,7 +34,7 @@
             columns.push({
                 data: 'product_html',
                 name: 'product.name',
-                className: 'px-4 py-3'
+                className: 'px-4 py-3 text-xs'
             }, {
                 data: 'bid_amount_html',
                 name: 'bid_amount',
@@ -71,14 +71,14 @@
                     zeroRecords: "No matching bids found.",
                     lengthMenu: '<span class="text-sm text-gray-600 font-medium">_MENU_</span>'
                 },
-                dom: '<"flex flex-col md:flex-row justify-between items-center mb-4 gap-4"<"w-full md:w-auto"l><"w-full md:w-auto"f>>rt<"flex flex-col md:flex-row justify-between items-center mt-4 gap-4"ip>',
+                dom: '<"flex flex-row justify-between items-center mb-4 gap-4"lf>rt<"flex flex-col md:flex-row justify-between items-center mt-4 gap-4"ip>',
                 initComplete: function() {
                     $('#loadingSpinner').addClass('hidden');
                     $('#tableWrapper').removeClass('hidden').removeClass('opacity-0');
 
                     // Style the search input
-                    $('.dataTables_filter input').addClass('rounded-lg border-gray-300 bg-gray-50 px-3 py-1.5 focus:ring-blue-500 focus:border-blue-500 w-full md:w-64');
-                    $('.dataTables_length select').addClass('rounded-lg border-gray-300 bg-gray-50 py-1.5 focus:ring-blue-500 focus:border-blue-500');
+                    $('.dataTables_filter input').addClass('rounded-lg border-gray-300 bg-gray-50 px-3 py-1.5 focus:ring-blue-500 focus:border-blue-500 w-32 sm:w-64');
+                    $('.dataTables_length select').addClass('rounded-lg border-gray-300 bg-gray-50 py-1.5 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm');
                 }
             });
 

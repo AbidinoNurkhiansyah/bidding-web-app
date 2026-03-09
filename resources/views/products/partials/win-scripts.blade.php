@@ -24,18 +24,18 @@
             columns.push({
                 data: 'winner_html',
                 name: 'winner.name',
-                className: 'px-6 py-5'
+                className: 'px-6 py-5 text-xs'
             });
         }
 
         columns.push({
             data: 'description_html',
             name: 'name',
-            className: 'px-6 py-5'
+            className: 'px-6 py-5 text-xs'
         }, {
             data: 'details_html',
             name: 'qty',
-            className: 'px-6 py-5 text-center'
+            className: 'px-6 py-5 text-center text-xs'
         }, {
             data: 'price_html',
             name: 'regular_price',
@@ -66,7 +66,7 @@
                 zeroRecords: "No matching products found.",
                 lengthMenu: '<span class="text-sm text-gray-600 font-medium">_MENU_</span>'
             },
-            dom: '<"flex flex-col md:flex-row justify-between items-center mb-4 gap-4"<"w-full md:w-auto"l><"w-full md:w-auto"f>>rt<"flex flex-col md:flex-row justify-between items-center mt-4 gap-4"ip>',
+            dom: '<"flex flex-row justify-between items-center mb-4 gap-4"lf>rt<"flex flex-col md:flex-row justify-between items-center mt-4 gap-4"ip>',
             buttons: [{
                 extend: 'excelHtml5',
                 className: 'hidden',
@@ -77,8 +77,8 @@
             }],
             initComplete: function() {
                 // Style inputs
-                $('.dataTables_filter input').addClass('rounded-lg border-gray-300 bg-gray-50 px-3 py-1.5 focus:ring-blue-500 focus:border-blue-500 w-full md:w-64');
-                $('.dataTables_length select').addClass('rounded-lg border-gray-300 bg-gray-50 py-1.5 focus:ring-blue-500 focus:border-blue-500');
+                $('.dataTables_filter input').addClass('rounded-lg border-gray-300 bg-gray-50 px-3 py-1.5 focus:ring-blue-500 focus:border-blue-500 w-32 sm:w-64');
+                $('.dataTables_length select').addClass('rounded-lg border-gray-300 bg-gray-50 py-1.5 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm');
             }
         });
 

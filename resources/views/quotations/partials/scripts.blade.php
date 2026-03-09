@@ -16,7 +16,7 @@
         let columns = [{
             data: 'date_html',
             name: 'date_created',
-            className: 'px-6 py-4 text-center w-32'
+            className: 'px-6 py-4 text-center text-xs'
         }];
 
         if (isAdmin) {
@@ -30,11 +30,11 @@
         columns.push({
             data: 'kode_html',
             name: 'user.kode',
-            className: 'px-6 py-4 text-center'
+            className: 'px-6 py-4 text-center text-xs'
         }, {
             data: 'quo_html',
             name: 'quotation_no',
-            className: 'px-6 py-4'
+            className: 'px-6 py-4 text-xs'
         }, {
             data: 'status_html',
             name: 'status',
@@ -81,7 +81,7 @@
                 </div>`,
                 processing: '<div class="flex justify-center"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div></div>'
             },
-            dom: '<"flex flex-col md:flex-row justify-between items-center mb-4 gap-4"<"w-full md:w-auto"l><"w-full md:w-auto"f>>rt<"flex flex-col md:flex-row justify-between items-center mt-4 gap-4"ip>',
+            dom: '<"flex flex-row justify-between items-center mb-4 gap-4"lf>rt<"flex flex-col md:flex-row justify-between items-center mt-4 gap-4"ip>',
             buttons: [{
                 extend: 'excelHtml5',
                 className: 'hidden',
@@ -91,8 +91,8 @@
                 }
             }],
             initComplete: function() {
-                $('.dataTables_filter input').addClass('form-input block w-full sm:w-64 rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 px-3 shadow-sm');
-                $('.dataTables_length select').addClass('form-select rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 pl-3 pr-10 shadow-sm');
+                $('.dataTables_filter input').addClass('form-input block w-32 sm:w-64 rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 px-3 shadow-sm');
+                $('.dataTables_length select').addClass('form-select rounded-lg border-gray-300 bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-2 pl-3 pr-8 shadow-sm text-xs sm:text-sm');
             }
         });
 
