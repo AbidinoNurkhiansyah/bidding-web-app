@@ -21,19 +21,31 @@
                     </a>
                 </div>
 
-                <button id="exportExcelBtn" style="background-color: #10b981;" class="inline-flex items-center px-4 py-2 border border-transparent rounded-xl font-bold text-xs text-white tracking-widest hover:opacity-90 active:scale-95 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition all duration-150 shadow-md shadow-green-100">
-                    <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <button id="exportExcelBtn" title="Export to Excel" style="background-color: #10b981;" class="inline-flex justify-center items-center p-2.5 sm:px-4 sm:py-2 border border-transparent rounded-xl text-white hover:opacity-90 active:scale-95 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition all duration-150 shadow-md shadow-green-100 font-bold text-xs tracking-widest">
+                    <svg class="h-5 w-5 sm:mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
-                    Export
+                    <span class="hidden sm:block">Export</span>
                 </button>
 
                 @if(!Auth::user()->isAdmin() && $pendingCount > 0)
-                <button x-data="" x-on:click.prevent="$dispatch('open-modal', 'upload-quotation')" class="inline-flex items-center px-3 py-1.5 bg-blue-600 border border-transparent rounded-lg font-bold text-[10px] text-white tracking-widest hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-md shadow-blue-200">
-                    <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                <button x-data="" x-on:click.prevent="$dispatch('open-modal', 'upload-quotation')" title="Upload Quotation ({{ $pendingCount }} left)" class="relative inline-flex justify-center items-center p-2.5 sm:px-3 sm:py-1.5 bg-blue-600 border border-transparent rounded-xl text-white hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-md shadow-blue-200 font-bold text-[10px] tracking-widest">
+                    <svg class="h-5 w-5 sm:mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                     </svg>
-                    Upload Quotation ({{ $pendingCount }} left)
+                    <span class="hidden sm:block">Upload Quotation ({{ $pendingCount }} left)</span>
+                    <!-- Notification Badge for Pending Quotes -->
+                    <span class="sm:hidden absolute -top-1.5 -right-1.5 flex h-4 w-4">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-4 w-4 bg-red-500 text-[9px] font-bold text-white items-center justify-center">{{ $pendingCount }}</span>
+                    </span>
+                </button>
+                @elseif(Auth::user()->isAdmin())
+                <button x-data="" x-on:click.prevent="$dispatch('open-modal', 'upload-quotation')" title="Upload Quotation" class="inline-flex justify-center items-center p-2.5 sm:px-3 sm:py-1.5 bg-blue-600 border border-transparent rounded-xl text-white hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-md shadow-blue-200 font-bold text-[10px] tracking-widest">
+                    <svg class="h-5 w-5 sm:mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    <span class="hidden sm:block">Upload</span>
                 </button>
                 @endif
             </div>
