@@ -1,0 +1,10 @@
+1. Akun ADMIN (Testing Panel Admin)
+Gunakan akun ini untuk melihat menu tambahan, tombol Add/Edit/Delete produk, dan melihat semua history bid/quotation.
+
+Username: April (atau email pril@jtekt.co.id)
+Password: password
+2. Akun SUPPLIER (Testing User Biasa)
+Gunakan akun ini untuk memastikan user biasa TIDAK melihat tombol admin.
+
+Username: mtid (atau email 012windi@minezawa.co.id)
+Password: password

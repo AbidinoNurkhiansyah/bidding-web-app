@@ -1,0 +1,23 @@
+git add app/Http/Controllers/ProductController.php app/Services/ProductService.php resources/views/products/edit.blade.php resources/views/products/edit_partial.blade.php
+git commit -m "fix(products): resolve 500 error on update and implement id-ID currency format for input forms"
+
+git add app/Repositories/ProductRepository.php app/Services/ProductService.php resources/views/products/partials/scripts.blade.php app/Http/Controllers/ProductController.php routes/web.php
+git commit -m "feat(products): add 'Repeat Bidding' feature to duplicate ended products into NEW status"
+
+git add public/css/app.css resources/views/products/partials/scripts.blade.php app/Http/Controllers/ProductController.php
+git commit -m "refactor(products): enhance DataTables logic for default sorting on finish tab and retain filter state on update/delete actions"
+
+git add app/Http/Middleware/PreventBackHistory.php
+git commit -m "fix(middleware): skip cache-control headers for BinaryFileResponse to resolve 500 error during file downloads"
+
+git add app/Services/ProductService.php
+git commit -m "style(products): update waiting status wording to be more concise"
+
+git add resources/views/quotations/index.blade.php public/css/app.css
+git commit -m "style(ui): optimize header buttons to display icon-only on mobile devices for better responsiveness"
+
+git add resources/views/partials/my-bids/scripts.blade.php resources/views/products/partials/win-scripts.blade.php resources/views/quotations/partials/scripts.blade.php
+git commit -m "style(ui): align DataTables search and length menu inline on mobile mode and reduce text sizes"
+
+git add resources/views/quotations/partials/edit-modal.blade.php resources/views/quotations/partials/upload-modal.blade.php
+git commit -m "fix(quotations): resolve javascript syntax error in modals caused by unescaped newlines"
